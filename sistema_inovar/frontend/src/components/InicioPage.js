@@ -771,7 +771,7 @@ const InicioPage = () => {
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <motion.div variants={itemVariants} className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Operação</p>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">Operação</p>
           <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">
             Dashboard
           </h1>

@@ -323,7 +323,7 @@ const EmpresasMonitoramento = ({ pode, ambiente, ambientesPermitidos }) => {
                                         <button type="button" className={rowActionClass} onClick={() => setEditando(empresa)}><Cog6ToothIcon className="h-4 w-4" /> Configurar</button>
                                         {pode('solicitar_sincronizacao') && cfg?.ativo && (
                                             <button type="button" className={rowActionClass} disabled={sincronizando === empresa.id} onClick={() => sincronizar(empresa)}>
-                                                {sincronizando === empresa.id ? <ArrowPathIcon className="h-4 w-4 animate-spin" /> : <BoltIcon className="h-4 w-4 text-[#c49a61]" />}
+                                                {sincronizando === empresa.id ? <ArrowPathIcon className="h-4 w-4 animate-spin" /> : <BoltIcon className="h-4 w-4 text-accent" />}
                                                 {sincronizando === empresa.id ? 'Consultando...' : 'Sincronizar'}
                                             </button>
                                         )}
