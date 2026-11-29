@@ -9,7 +9,7 @@ import {
     PrinterIcon,
     TrashIcon
 } from '@heroicons/react/24/outline';
-import LogoContabilidade from '../assets/logo_contabilidade3.png';
+import BRAND from '../brand';
 
 const monthNames = [
     'janeiro',
@@ -458,7 +458,7 @@ th { background: #e5e7eb; }
 
             <div className="print-hidden flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                 <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Financeiro</p>
+                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">Financeiro</p>
                     <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Relação de Faturamento</h1>
                     <p className="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400">Modelo coringa</p>
                 </div>
@@ -780,7 +780,7 @@ th { background: #e5e7eb; }
 
             <section id="relacao-faturamento-report" className="mt-6 bg-white p-8 text-gray-950 shadow-lg print:mt-0">
                 <div className="flex items-start justify-between gap-4">
-                    <img src={LogoContabilidade} alt="Inovar Contabilidade" className="report-logo h-auto w-32 object-contain" />
+                    <img src={BRAND.logoRelatorio} alt={BRAND.nomeEmpresa} className="report-logo h-auto w-32 object-contain" />
                     <div className="text-right">
                         <div className="text-sm font-semibold uppercase">{mode}</div>
                         <div className="mt-6 text-sm">{localidade}, {issueDateText}</div>

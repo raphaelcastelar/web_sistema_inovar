@@ -574,7 +574,7 @@ const PastaManager = () => {
                     <div className="space-y-2"><div className="h-9 w-3/4 bg-gray-200 dark:bg-gray-700 rounded-md animate-pulse"></div><div className="h-6 w-1/2 bg-gray-200 dark:bg-gray-700 rounded-md animate-pulse"></div></div>
                 ) : (
                     <div className="min-w-0">
-                        <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Documentos</p>
+                        <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">Documentos</p>
                         <h1 className="mt-2 break-words font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">{empresaNome}</h1>
                         <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Gerencie arquivos e compartilhe documentos · CNPJ: {empresaCnpj}</p>
                     </div>
@@ -645,7 +645,7 @@ const PastaManager = () => {
                                             onClick={() => handleCompanyChange(empresa)}
                                             className={`flex w-full min-w-0 items-center gap-3 rounded-md px-3 py-2.5 text-left transition ${index === activeCompanyIndex ? 'bg-sky-50 text-sky-900 dark:bg-sky-950/50 dark:text-sky-100' : 'text-gray-800 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800'}`}
                                         >
-                                            <FolderIcon className="h-5 w-5 shrink-0 text-[#c49a61]" />
+                                            <FolderIcon className="h-5 w-5 shrink-0 text-accent" />
                                             <span className="min-w-0 flex-1">
                                                 <span className="block truncate text-sm font-semibold">{empresa.nome}</span>
                                                 <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{formatCnpj(empresa.cnpj)}</span>
@@ -676,8 +676,8 @@ const PastaManager = () => {
                         const fileCount = tipos.reduce((total, tipo) => total + (arquivos[tipo]?.length || 0), 0);
                         const active = activeFolderGroup === group;
                         return (
-                            <button key={group} onClick={() => handleFolderGroupClick(group)} className={`flex min-h-20 items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${active ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-slate-100 dark:bg-slate-100 dark:text-slate-950' : 'border-gray-200 bg-gray-50 hover:border-[#c49a61] hover:bg-white dark:border-gray-700 dark:bg-gray-800/60 dark:hover:bg-gray-800'}`}>
-                                <FolderIcon className={`h-7 w-7 shrink-0 ${active ? 'text-current' : 'text-[#c49a61]'}`} />
+                            <button key={group} onClick={() => handleFolderGroupClick(group)} className={`flex min-h-20 items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${active ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-slate-100 dark:bg-slate-100 dark:text-slate-950' : 'border-gray-200 bg-gray-50 hover:border-accent hover:bg-white dark:border-gray-700 dark:bg-gray-800/60 dark:hover:bg-gray-800'}`}>
+                                <FolderIcon className={`h-7 w-7 shrink-0 ${active ? 'text-current' : 'text-accent'}`} />
                                 <span className="min-w-0">
                                     <span className="block truncate text-sm font-semibold">{group}</span>
                                     <span className={`mt-0.5 block text-xs ${active ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'}`}>{fileCount} arquivo(s)</span>
@@ -694,9 +694,9 @@ const PastaManager = () => {
                             const pasta = pastas.find(item => item.tipo === tipo) || { tipo, id: tipo };
                             const active = selectedPasta?.id === pasta.id;
                             return (
-                                <motion.button key={pasta.id} onClick={() => handlePastaClick(pasta)} whileHover={{ x: 2 }} className={`flex items-center justify-between rounded-lg border px-4 py-3 text-left transition ${active ? 'border-[#c49a61] bg-amber-50 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100' : 'border-gray-200 bg-white hover:border-[#c49a61] dark:border-gray-700 dark:bg-gray-900'}`}>
+                                <motion.button key={pasta.id} onClick={() => handlePastaClick(pasta)} whileHover={{ x: 2 }} className={`flex items-center justify-between rounded-lg border px-4 py-3 text-left transition ${active ? 'border-accent bg-amber-50 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100' : 'border-gray-200 bg-white hover:border-accent dark:border-gray-700 dark:bg-gray-900'}`}>
                                     <span className="flex min-w-0 items-center gap-3">
-                                        <FolderIcon className="h-5 w-5 shrink-0 text-[#c49a61]" />
+                                        <FolderIcon className="h-5 w-5 shrink-0 text-accent" />
                                         <span className="truncate text-sm font-semibold">{pastaConfig[tipo].label}</span>
                                     </span>
                                     <span className="ml-3 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-300">{arquivos[tipo]?.length || 0}</span>
@@ -712,7 +712,7 @@ const PastaManager = () => {
                 <motion.div key={selectedPasta.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.3 }}>
                     <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
                         <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                            <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#c49a61]">{pastaConfig[selectedPasta.tipo]?.group}</p><h3 className="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{pastaConfig[selectedPasta.tipo]?.label || selectedPasta.tipo.replace(/_/g, ' ')}</h3></div>
+                            <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">{pastaConfig[selectedPasta.tipo]?.group}</p><h3 className="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{pastaConfig[selectedPasta.tipo]?.label || selectedPasta.tipo.replace(/_/g, ' ')}</h3></div>
                             <button onClick={handleRefreshSelectedPasta} disabled={isRefreshingPasta} className="p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors" title="Sincronizar Pasta">
                                 {isRefreshingPasta ? <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> : <ArrowPathIcon className="h-5 w-5" />}
                             </button>
@@ -739,7 +739,7 @@ const PastaManager = () => {
                                     </div>
                                 </div>
                             )}
-                            <div {...getRootProps()} className={`cursor-pointer rounded-lg border border-dashed p-8 text-center transition-all ${isDragActive ? 'border-[#c49a61] bg-amber-50 dark:bg-amber-950/20' : 'border-gray-300 hover:border-[#c49a61] dark:border-gray-700'}`}>
+                            <div {...getRootProps()} className={`cursor-pointer rounded-lg border border-dashed p-8 text-center transition-all ${isDragActive ? 'border-accent bg-amber-50 dark:bg-amber-950/20' : 'border-gray-300 hover:border-accent dark:border-gray-700'}`}>
                                 <input {...getInputProps()}/>
                                 <div className="flex flex-col items-center text-gray-500 dark:text-gray-400">
                                     <ArrowUpOnSquareIcon className="mx-auto h-10 w-10 mb-2"/>
@@ -804,7 +804,7 @@ const PastaManager = () => {
                         >
                             <div className="flex items-start justify-between border-b border-gray-200 p-5 dark:border-gray-800">
                                 <div>
-                                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#c49a61]">Classificar documento</p>
+                                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Classificar documento</p>
                                     <h2 className="mt-1 text-xl font-semibold text-gray-950 dark:text-white">Qual é o tipo deste arquivo?</h2>
                                     <p className="mt-1 max-w-md truncate text-sm text-gray-500 dark:text-gray-400">{pendingUploadFiles[0]?.name}</p>
                                 </div>
@@ -821,7 +821,7 @@ const PastaManager = () => {
                                         required
                                         value={selectedDocumentType}
                                         onChange={event => setSelectedDocumentType(event.target.value)}
-                                        className="w-full rounded-md border border-gray-300 bg-white p-3 text-gray-900 outline-none focus:border-[#c49a61] focus:ring-2 focus:ring-amber-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                        className="w-full rounded-md border border-gray-300 bg-white p-3 text-gray-900 outline-none focus:border-accent focus:ring-2 focus:ring-amber-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                                     >
                                         <option value="">Selecione o tipo correto</option>
                                         {uploadDocumentTypes.map(type => <option key={type.id} value={type.id}>{type.nome}</option>)}
@@ -865,7 +865,7 @@ const PastaManager = () => {
                         >
                             <div className="flex items-start justify-between border-b border-gray-200 p-5 dark:border-gray-800">
                                 <div>
-                                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#c49a61]">Envio avulso</p>
+                                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Envio avulso</p>
                                     <h2 className="mt-1 text-xl font-semibold text-gray-950 dark:text-white">Enviar arquivos por e-mail</h2>
                                     <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{selectedFiles.length} arquivo(s) selecionado(s)</p>
                                 </div>
@@ -877,7 +877,7 @@ const PastaManager = () => {
                                 <label htmlFor="email-destinatario" className="text-xs font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">E-mail do destinatário</label>
                                 <div className="relative mt-2">
                                     <EnvelopeIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
-                                    <input id="email-destinatario" type="email" required autoFocus value={emailDestinatario} onChange={(event) => setEmailDestinatario(event.target.value)} placeholder="destinatario@exemplo.com" className="h-11 w-full rounded-md border border-gray-200 bg-white pl-10 pr-3 text-sm text-gray-950 outline-none transition focus:border-[#c49a61] focus:ring-2 focus:ring-amber-100 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:ring-amber-950/40" />
+                                    <input id="email-destinatario" type="email" required autoFocus value={emailDestinatario} onChange={(event) => setEmailDestinatario(event.target.value)} placeholder="destinatario@exemplo.com" className="h-11 w-full rounded-md border border-gray-200 bg-white pl-10 pr-3 text-sm text-gray-950 outline-none transition focus:border-accent focus:ring-2 focus:ring-amber-100 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:ring-amber-950/40" />
                                 </div>
                                 <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Você pode usar o e-mail cadastrado ou informar qualquer outro destinatário.</p>
                             </div>

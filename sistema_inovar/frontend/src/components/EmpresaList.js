@@ -390,7 +390,7 @@ const EmpresaList = () => {
         <div className="w-full max-w-none space-y-3 px-0 py-1 text-gray-900 dark:text-gray-100 sm:space-y-4 sm:py-2">
             <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
                 <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Cadastro</p>
+                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">Cadastro</p>
                     <h1 className="mt-1 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Empresas</h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

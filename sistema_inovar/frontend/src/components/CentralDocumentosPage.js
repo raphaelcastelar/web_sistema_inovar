@@ -298,7 +298,7 @@ const CentralDocumentosPage = ({
         <div className="w-full max-w-none space-y-5 px-0 py-2 text-gray-900 dark:text-gray-100 sm:space-y-6 sm:py-4">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                 <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">{eyebrow}</p>
+                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">{eyebrow}</p>
                     <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">{titulo}</h1>
                     <p className="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400">{descricao}</p>
                 </div>
@@ -636,7 +636,7 @@ const CentralDocumentosPage = ({
                         >
                             <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
                                 <div className="min-w-0">
-                                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#c49a61]">Documentos salvos · {month}/{year}</p>
+                                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Documentos salvos · {month}/{year}</p>
                                     <h2 id="share-document-title" className="mt-1 truncate text-xl font-semibold text-gray-950 dark:text-white">
                                         Enviar {compartilhamento.label}
                                     </h2>

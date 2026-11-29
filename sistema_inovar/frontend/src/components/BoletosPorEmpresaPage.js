@@ -427,7 +427,7 @@ const BoletosPorEmpresaPage = () => {
       {/* ── Page header ── */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Financeiro</p>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">Financeiro</p>
           <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Boletos por Empresa</h1>
           <p className="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
             Acompanhe todos os boletos registrados, organizados por empresa e período.
