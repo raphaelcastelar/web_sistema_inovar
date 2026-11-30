@@ -93,7 +93,7 @@ const FuncionarioForm = () => {
         >
             <div className="mx-auto max-w-3xl">
                 <div className="mb-5">
-                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">Administração</p>
+                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Administração</p>
                     <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">
                         {isEditing ? 'Editar Usuário' : 'Novo Usuário'}
                     </h1>

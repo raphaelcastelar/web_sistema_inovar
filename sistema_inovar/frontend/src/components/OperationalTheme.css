@@ -8,9 +8,9 @@
   --op-soft: #f9fafb;
   --op-soft-strong: #f3f4f6;
   --op-line: #e5e7eb;
-  --op-primary: rgb(var(--brand-slate-900));
-  --op-primary-hover: rgb(var(--brand-slate-800));
-  --op-accent: rgb(var(--brand-accent));
+  --op-primary: #0f172a;
+  --op-primary-hover: #1e293b;
+  --op-accent: #c49a61;
   --op-accent-soft: #faf7f2;
   --io-navy: var(--op-primary);
   --io-blue: var(--op-primary);

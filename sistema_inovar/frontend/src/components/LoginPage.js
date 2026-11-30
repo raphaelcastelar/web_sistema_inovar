@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance';
 import { motion } from 'framer-motion';
 import { UserIcon, LockClosedIcon, EyeIcon, EyeSlashIcon, ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
-import BRAND from '../brand';
+import LogoContabilidade from '../assets/logo_contabilidade.png';
 
 // Importe e configure o fundo de partículas
 import Particles from "@tsparticles/react"; // <-- NOME CORRETO
@@ -77,9 +77,9 @@ const LoginPage = () => {
                 className="relative z-10 w-full max-w-md p-8 space-y-6 bg-gray-800/60 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-700"
             >
                 <motion.div variants={itemVariants} className="flex flex-col items-center">
-                    <img src={BRAND.logoLogin} alt={BRAND.nomeEmpresa} className={BRAND.logoLoginClasse}/>
+                    <img src={LogoContabilidade} alt="Logo da Contabilidade" className="w-32 h-auto mb-4"/>
                     <h2 className="text-3xl font-bold text-center text-white">Bem-Vindo(a) de Volta</h2>
-                    <p className="text-md text-center text-gray-400">{BRAND.loginSubtitulo}</p>
+                    <p className="text-md text-center text-gray-400">Acesse sua conta para continuar</p>
                 </motion.div>
 
                 <form onSubmit={handleLogin} className="mt-8 space-y-6">
@@ -90,7 +90,7 @@ const LoginPage = () => {
                             type="text"
                             autoComplete="username"
                             required
-                            className={`w-full p-3 pl-12 bg-gray-700/50 text-white rounded-md border border-gray-600 focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 ${BRAND.loginCampoFoco} transition-all duration-300`}
+                            className="w-full p-3 pl-12 bg-gray-700/50 text-white rounded-md border border-gray-600 focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-300"
                             placeholder="Nome de Usuário"
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
@@ -104,7 +104,7 @@ const LoginPage = () => {
                             type={showPassword ? "text" : "password"}
                             autoComplete="current-password"
                             required
-                            className={`w-full p-3 pl-12 pr-12 bg-gray-700/50 text-white rounded-md border border-gray-600 focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 ${BRAND.loginCampoFoco} transition-all duration-300`}
+                            className="w-full p-3 pl-12 pr-12 bg-gray-700/50 text-white rounded-md border border-gray-600 focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-300"
                             placeholder="Senha"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
@@ -120,7 +120,7 @@ const LoginPage = () => {
                         <button
                             type="submit"
                             disabled={loading}
-                            className={`w-full flex justify-center items-center gap-2 px-6 py-3 ${BRAND.loginBotaoClasse} font-semibold rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed`}
+                            className="w-full flex justify-center items-center gap-2 px-6 py-3 bg-indigo-600 text-white font-semibold rounded-md hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-indigo-500 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {loading ? (
                                 <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

@@ -224,7 +224,7 @@ export const Modal = ({ aberto, onFechar, sobretitulo, titulo, subtitulo, largur
                     >
                         <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
                             <div className="min-w-0">
-                                {sobretitulo && <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">{sobretitulo}</p>}
+                                {sobretitulo && <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#c49a61]">{sobretitulo}</p>}
                                 <h2 className="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{titulo}</h2>
                                 {subtitulo && <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">{subtitulo}</div>}
                             </div>

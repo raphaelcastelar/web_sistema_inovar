@@ -1,5 +1,4 @@
 // src/config/particlesConfig.js
-import BRAND from '../brand';
 const particlesConfig = {
     fpsLimit: 120,
     interactivity: {
@@ -19,10 +18,10 @@ const particlesConfig = {
     },
     particles: {
         color: {
-            value: BRAND.particulas?.ponto || "#a5b4fc", // Cor índigo claro, combina com o tema
+            value: "#a5b4fc", // Cor índigo claro, combina com o tema
         },
         links: {
-            color: BRAND.particulas?.linha || "#4f46e5", // Cor índigo mais escura
+            color: "#4f46e5", // Cor índigo mais escura
             distance: 150,
             enable: true,
             opacity: 0.3,

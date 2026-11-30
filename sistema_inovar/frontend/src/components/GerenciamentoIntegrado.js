@@ -893,7 +893,7 @@ const GerenciamentoIntegrado = () => {
                 {/* Header & Stats */}
                 <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.22em] text-accent">Operação mensal</p>
+                        <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Operação mensal</p>
                         <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">
                             Honorários
                         </h1>
@@ -912,7 +912,7 @@ const GerenciamentoIntegrado = () => {
                 <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                         <div className="w-full max-w-md">
-                            <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-accent">
+                            <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#c49a61]">
                                 Disparo de honorários
                             </p>
                             <div className="grid grid-cols-2 gap-3">

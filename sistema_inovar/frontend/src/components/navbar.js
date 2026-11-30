@@ -24,7 +24,7 @@ import {
     TableCellsIcon,
     CalendarDaysIcon,
 } from '@heroicons/react/24/outline';
-import BRAND from '../brand';
+import LogoContabilidade from '../assets/logo_contabilidade2.png';
 import ThemeToggle from './ThemeToggle';
 import axiosInstance from '../api/axiosInstance';
 import { usePageAccess } from '../context/PageAccessContext';
@@ -154,12 +154,12 @@ const Navbar = () => {
     };
 
     const sidebar = (
-        <aside className="flex h-full w-64 flex-col overflow-hidden bg-sidebar text-white shadow-xl">
+        <aside className="flex h-full w-64 flex-col overflow-hidden bg-[#0f1c29] text-white shadow-xl">
             <div className="flex min-h-16 flex-shrink-0 items-center border-b border-white/8 px-3 py-3">
                 <img
-                    src={BRAND.logoSidebar}
-                    alt={BRAND.nomeSistema}
-                    className={BRAND.logoSidebarClasse}
+                    src={LogoContabilidade}
+                    alt="Sistema Inovar"
+                    className="block h-auto max-h-20 w-[10.25rem] object-contain object-left"
                 />
             </div>
 
@@ -198,7 +198,7 @@ const Navbar = () => {
             <div className="flex-shrink-0 border-t border-white/8 p-2">
                 <div className="rounded-lg border border-slate-700/70 bg-slate-800/35 p-2">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-slate-600/70 bg-sidebar text-sm font-bold text-slate-200">
+                        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-slate-600/70 bg-[#0f1c29] text-sm font-bold text-slate-200">
                             {userInitials}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -235,10 +235,9 @@ const Navbar = () => {
                     <Bars3Icon className="h-6 w-6" />
                 </button>
                 <div className="flex items-center gap-2">
-                    <img src={BRAND.iconeClaro} alt={BRAND.nomeSistema} className="h-9 w-9 rounded-md object-contain dark:hidden" />
-                    <img src={BRAND.iconeEscuro} alt={BRAND.nomeSistema} className="hidden h-9 w-9 rounded-md object-contain dark:block" />
+                    <img src={LogoContabilidade} alt="Sistema Inovar" className="h-9 w-9 rounded-md object-contain" />
                     <div className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-gray-900 dark:text-white">{BRAND.nomeSistema}</span>
+                        <span className="block truncate text-sm font-semibold text-gray-900 dark:text-white">Sistema Inovar</span>
                         <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{userDisplayName}</span>
                     </div>
                 </div>

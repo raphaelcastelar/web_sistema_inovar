@@ -2,24 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Cores da marca (canais RGB). Os valores padrão são os da INOVAR; outras marcas
-   sobrescrevem em [data-brand], definido por src/brand.js conforme REACT_APP_BRAND. */
-:root {
-  --brand-accent: 196 154 97;      /* #c49a61 */
-  --brand-sidebar: 15 28 41;       /* #0f1c29 */
-  --brand-slate-800: 30 41 59;     /* slate-800 */
-  --brand-slate-900: 15 23 42;     /* slate-900 */
-  --brand-slate-950: 2 6 23;       /* slate-950 */
-}
-
-:root[data-brand="capital"] {
-  --brand-accent: 207 159 53;      /* dourado Capital #cf9f35 */
-  --brand-sidebar: 34 45 50;       /* grafite Capital #222d32 */
-  --brand-slate-800: 54 69 76;     /* #36454c */
-  --brand-slate-900: 43 55 61;     /* #2b373d (cor do logotipo) */
-  --brand-slate-950: 28 36 40;     /* #1c2428 */
-}
-
 
 
 
