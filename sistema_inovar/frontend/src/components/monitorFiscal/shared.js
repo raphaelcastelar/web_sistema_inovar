@@ -73,6 +73,7 @@ const TOM_POR_VALOR = {
     conferido: 'verde', resolvido: 'verde', resolvida: 'verde', ativo: 'verde', vigente: 'verde',
     resumo: 'ambar', pendente: 'ambar', aguardando: 'ambar', nao_manifestada: 'ambar', atencao: 'ambar',
     aberta: 'ambar', vencendo: 'ambar', alta: 'ambar',
+    armazenado: 'verde', enviado: 'azul',
     ciencia: 'azul', executando: 'azul', em_analise: 'azul', novo: 'azul', lido: 'azul', transmitindo: 'azul',
     cancelado: 'vermelho', erro: 'vermelho', bloqueado: 'vermelho', rejeitada: 'vermelho', denegado: 'vermelho',
     certificado_invalido: 'vermelho', indisponivel: 'vermelho', critica: 'vermelho', inconsistente: 'vermelho',

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_dominio
 
 urlpatterns = [
     path('permissoes/', views.minhas_permissoes, name='mf_permissoes'),
@@ -39,4 +39,12 @@ urlpatterns = [
     path('auditoria/', views.ocorrencias, name='mf_auditoria'),
     path('auditoria/<int:ocorrencia_id>/', views.ocorrencia_atualizar, name='mf_auditoria_ocorrencia'),
     path('logs/', views.logs, name='mf_logs'),
+
+    path('dominio/', views_dominio.painel, name='mf_dominio'),
+    path('dominio/empresas/<int:empresa_id>/', views_dominio.configuracao, name='mf_dominio_configuracao'),
+    path('dominio/empresas/<int:empresa_id>/validar/', views_dominio.validar, name='mf_dominio_validar'),
+    path('dominio/enviar/', views_dominio.enviar, name='mf_dominio_enviar'),
+    path('dominio/envios/', views_dominio.envios, name='mf_dominio_envios'),
+    path('dominio/envios/<int:envio_id>/reenviar/', views_dominio.reenviar, name='mf_dominio_reenviar'),
+    path('dominio/conciliacao/', views_dominio.conciliacao, name='mf_dominio_conciliacao'),
 ]

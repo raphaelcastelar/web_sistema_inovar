@@ -512,6 +512,7 @@ class AlertaFiscal(models.Model):
         ('consumo_indevido', 'Bloqueio por consumo indevido'),
         ('indisponibilidade', 'Indisponibilidade governamental'),
         ('inconsistencia', 'Possível inconsistência fiscal'),
+        ('falha_dominio', 'Falha no envio à Domínio'),
     ]
 
     empresa = models.ForeignKey(
@@ -592,3 +593,97 @@ class RegistroAuditoria(models.Model):
 
     class Meta:
         ordering = ['-criado_em']
+
+
+# --- Integração com a Domínio (Thomson Reuters / Onvio) -------------------------
+
+
+class IntegracaoDominio(models.Model):
+    """Chave de API da Domínio de uma empresa e as regras de envio dos XMLs.
+
+    A chave é gerada pelo escritório no Onvio (API > Chave > Nova habilitação) para o
+    CNPJ da empresa e fica cifrada como os certificados. As credenciais de parceiro
+    (Client ID/Secret) são do sistema e ficam só no .env.
+    """
+
+    SITUACAO_CHOICES = [
+        ('pendente', 'Chave não validada'),
+        ('ativa', 'Chave validada'),
+        ('erro', 'Chave com erro'),
+    ]
+    CLASSIFICACOES_PADRAO = ['entrada', 'servico_tomado', 'transporte_contratado']
+
+    empresa = models.OneToOneField('empresas.Empresa', on_delete=models.CASCADE, related_name='integracao_dominio')
+    chave_cifrada = models.BinaryField(editable=False)
+    chave_final = models.CharField(max_length=8, blank=True, default='')  # só para exibição
+    chave_integracao_cifrada = models.BinaryField(null=True, blank=True, editable=False)
+    ativo = models.BooleanField(default=True)
+    envio_automatico = models.BooleanField(default=False)
+    classificacoes = models.JSONField(default=list, blank=True)  # vazio = CLASSIFICACOES_PADRAO
+    data_inicial = models.DateField(null=True, blank=True)
+    situacao = models.CharField(max_length=20, choices=SITUACAO_CHOICES, default='pendente')
+    ultimo_erro = models.TextField(blank=True, default='')
+    validada_em = models.DateTimeField(null=True, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+    atualizado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
+    )
+
+    class Meta:
+        verbose_name = 'integração Domínio'
+        verbose_name_plural = 'integrações Domínio'
+
+    def __str__(self):
+        return f'Domínio: {self.empresa}'
+
+    @property
+    def classificacoes_efetivas(self):
+        return self.classificacoes or list(self.CLASSIFICACOES_PADRAO)
+
+
+class EnvioDominio(models.Model):
+    """Situação do envio de um documento fiscal à Escrita Fiscal da Domínio."""
+
+    SITUACAO_CHOICES = [
+        ('pendente', 'Na fila'),
+        ('enviado', 'Enviado, aguardando confirmação'),
+        ('armazenado', 'Armazenado na Domínio'),
+        ('erro', 'Erro'),
+    ]
+
+    documento = models.OneToOneField(DocumentoFiscal, on_delete=models.CASCADE, related_name='envio_dominio')
+    empresa = models.ForeignKey('empresas.Empresa', on_delete=models.CASCADE, related_name='envios_dominio')
+    situacao = models.CharField(max_length=20, choices=SITUACAO_CHOICES, default='pendente')
+    origem = models.CharField(max_length=20, default='manual')  # manual | automatico
+    identificador_lote = models.CharField(max_length=120, blank=True, default='')
+    hash_xml = models.CharField(max_length=64, blank=True, default='')
+    tentativas = models.PositiveSmallIntegerField(default=0)
+    proxima_tentativa = models.DateTimeField(null=True, blank=True)
+    mensagem = models.TextField(blank=True, default='')
+    resposta = models.JSONField(default=dict, blank=True)
+    enviado_em = models.DateTimeField(null=True, blank=True)
+    confirmado_em = models.DateTimeField(null=True, blank=True)
+    solicitado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-atualizado_em']
+        indexes = [
+            models.Index(fields=['situacao', 'proxima_tentativa'], name='mf_dom_sit_prox_idx'),
+            models.Index(fields=['empresa', 'situacao'], name='mf_dom_emp_sit_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.documento} → Domínio ({self.situacao})'
+
+
+class TokenDominio(models.Model):
+    """Token OAuth do parceiro (único no sistema), cifrado e reaproveitado até expirar."""
+
+    token_cifrado = models.BinaryField(editable=False)
+    expira_em = models.DateTimeField()
+    atualizado_em = models.DateTimeField(auto_now=True)
