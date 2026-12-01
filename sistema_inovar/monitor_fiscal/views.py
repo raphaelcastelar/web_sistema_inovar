@@ -25,7 +25,9 @@ from . import exportacao, importacao, manifestacao, sincronizacao
 from .ambiente import ambiente_padrao, ambientes_permitidos
 from .auditoria import auditar_empresa
 from .auditoria_log import registrar
-from .certificados import CertificadoInvalidoError, analisar_certificado, compatibilidade_contribuinte, validar_para_uso
+from .certificados import (
+    CertificadoInvalidoError, analisar_certificado, compatibilidade_contribuinte, eh_procuracao, validar_para_uso,
+)
 from .models import (
     AlertaFiscal, CertificadoDigital, ConfiguracaoMonitorFiscal, ControleSincronizacao, DocumentoFiscal,
     ExecucaoSincronizacao, ImportacaoManual, ItemDocumentoFiscal, Manifestacao, OcorrenciaAuditoria,
@@ -94,7 +96,7 @@ def situacao_integracoes():
          'observacao': 'Não distribui CT-e emitidos pela própria empresa.'},
         {'fonte': c.FONTE_ADN_NFSE, 'nome': 'NFS-e (ADN - API de Contribuintes)', 'implementada': True,
          'homologacao': 'validada', 'producao': 'não validada',
-         'observacao': 'Contrato conferido no Swagger oficial; documento real recebido e interpretado em produção restrita. '
+         'observacao': 'Contrato conferido no Swagger oficial; documento real recebido em produção restrita. Aceita o certificado do escritório por procuração eletrônica (e-CAC). '
                        'Cobertura depende da adesão do município ao padrão nacional.'},
         {'fonte': c.FONTE_AN_MDFE, 'nome': 'MDF-e (MDFeDistribuicaoDFe)', 'implementada': True,
          'homologacao': 'conexão TLS ok; consulta não validada', 'producao': 'não validada',
@@ -142,6 +144,9 @@ _CAMPOS_ALERTA = {'alertas_fiscais', 'alertas_certificado', 'dias_alerta_certifi
 _CAMPOS_CADASTRO = {'inscricao_estadual', 'inscricao_municipal', 'codigo_ibge_municipio', 'codigo_uf'}
 
 
+_FONTES_SEFAZ = (('monitorar_nfe', 'NF-e'), ('monitorar_cte', 'CT-e'), ('monitorar_mdfe', 'MDF-e'))
+
+
 def _aplicar_configuracao(request, empresa, dados):
     campos = set(dados)
     if campos & _CAMPOS_ATIVACAO and not tem_permissao(request.user, 'ativar_monitoramento'):
@@ -157,6 +162,24 @@ def _aplicar_configuracao(request, empresa, dados):
 
     config = _config(empresa)
     antes = ConfiguracaoSerializer(config).data
+    dados = dict(dados)
+    if 'certificado' in dados and dados['certificado']:
+        cert = CertificadoDigital.objects.filter(pk=dados['certificado'], ativo=True).first()
+        if cert is None:
+            return None, 'Certificado não encontrado ou inativo.'
+        if cert.cpf and not cert.cnpj:
+            return None, 'Certificado de pessoa física não pode consultar documentos de CNPJ.'
+    else:
+        cert = None if 'certificado' in dados else config.certificado
+    if cert is not None and eh_procuracao(cert.cnpj, empresa.cnpj):
+        # Procuração eletrônica só é aceita pelo ADN (NFS-e). NF-e, CT-e e MDF-e autenticam
+        # pelo CNPJ base e rejeitariam a consulta (cStat 593).
+        pedidas = [rotulo for campo, rotulo in _FONTES_SEFAZ if dados.get(campo) is True]
+        if pedidas:
+            return None, (f'Com certificado de outro CNPJ (procuração), só a NFS-e pode ser monitorada. '
+                          f'{", ".join(pedidas)} exige(m) o certificado da própria empresa.')
+        for campo, _ in _FONTES_SEFAZ:
+            dados[campo] = False
     serializer = ConfiguracaoSerializer(config, data=dados, partial=True)
     if not serializer.is_valid():
         return None, serializer.errors
@@ -165,13 +188,6 @@ def _aplicar_configuracao(request, empresa, dados):
         if len(descricao) < 10:
             return None, ('A ciência automática exige o registro da autorização do contribuinte '
                           '(identifique quem autorizou e o documento de autorização).')
-    if 'certificado' in dados and dados['certificado']:
-        cert = CertificadoDigital.objects.filter(pk=dados['certificado'], ativo=True).first()
-        if cert is None:
-            return None, 'Certificado não encontrado ou inativo.'
-        if cert.cnpj[:8] != somente_digitos(empresa.cnpj)[:8]:
-            return None, ('O CNPJ raiz do certificado difere do CNPJ da empresa. Os serviços de distribuição '
-                          'autenticam pelo CNPJ base; certificado de escritório não consulta clientes.')
     with transaction.atomic():
         config = serializer.save(atualizado_por=request.user)
         if dados.get('ciencia_automatica') is True and not antes.get('ciencia_automatica'):
@@ -214,7 +230,8 @@ def configuracao_lote(request):
     dados = request.data.get('configuracao') or {}
     if not isinstance(ids, list) or not ids or not isinstance(dados, dict):
         return Response({'erro': 'Informe empresa_ids e configuracao.'}, status=status.HTTP_400_BAD_REQUEST)
-    dados.pop('certificado', None)  # vínculo de certificado é individual (CNPJ raiz)
+    # Certificado em lote: usado para vincular o certificado do escritório (procuração no ADN)
+    # a várias empresas; as regras de compatibilidade valem para cada empresa.
     resultados = []
     for empresa in empresas_acessiveis(request.user).filter(pk__in=ids):
         config, erro = _aplicar_configuracao(request, empresa, dados)

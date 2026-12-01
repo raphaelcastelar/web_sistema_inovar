@@ -52,11 +52,14 @@ class ConfiguracaoSerializer(serializers.ModelSerializer):
         read_only_fields = ['empresa', 'ciencia_autorizada_por', 'ciencia_autorizada_em', 'atualizado_em']
 
     def get_certificado_info(self, obj):
+        from .certificados import eh_procuracao
+
         cert = obj.certificado
         if not cert:
             return None
         return {'id': cert.pk, 'titular': cert.titular, 'cnpj': cert.cnpj, 'valido_ate': cert.valido_ate,
-                'vencido': cert.vencido, 'dias_para_vencer': cert.dias_para_vencer}
+                'vencido': cert.vencido, 'dias_para_vencer': cert.dias_para_vencer,
+                'procuracao': eh_procuracao(cert.cnpj, obj.empresa.cnpj)}
 
     def validate_dias_alerta_certificado(self, valor):
         if not isinstance(valor, list) or not all(isinstance(v, int) and 0 < v <= 365 for v in valor):

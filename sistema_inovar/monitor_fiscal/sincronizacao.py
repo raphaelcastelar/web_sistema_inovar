@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from . import alertas
 from . import constantes as c
-from .certificados import analisar_certificado, compatibilidade_contribuinte
+from .certificados import analisar_certificado, compatibilidade_fonte
 from .ambiente import ambiente_permitido, ambientes_permitidos, mensagem_bloqueio
 from .clientes import adn
 from .clientes.sefaz import ClienteDistribuicao, formatar_nsu
@@ -105,7 +105,7 @@ def _validar_certificado(config, controle):
         return f'Certificado vencido em {cert.valido_ate:%d/%m/%Y}.'
     info = analisar_certificado(descriptografar(cert.arquivo_cifrado),
                                 descriptografar(cert.senha_cifrada).decode('utf-8'))
-    compativel, motivo = compatibilidade_contribuinte(info, controle.cnpj_consultado)
+    compativel, motivo = compatibilidade_fonte(info, controle.cnpj_consultado, controle.fonte)
     if not compativel:
         return motivo
     return ''
@@ -319,9 +319,19 @@ def _ciclo_adn(controle, cliente, execucao, usuario):
             _bloquear(controle, 'HTTP429', 'ADN informou limite de requisições excedido.')
             return False
         if retorno.status == adn.STATUS_REJEICAO:
-            mensagem = '; '.join(str(e) for e in retorno.erros)[:1000] or 'Rejeição sem detalhes.'
-            _registrar_erro(controle, ControleSincronizacao.SITUACAO_ERRO, f'ADN: {mensagem}', 'REJEICAO',
-                            intervalo_sem_documentos())
+            codigos = adn.codigos_erro(retorno.erros)
+            mensagem = adn.texto_erros(retorno.erros) or 'Rejeição sem detalhes.'
+            if 'E2245' in codigos:
+                # Sem procuração: só o contribuinte resolve (e-CAC). Nova tentativa diária.
+                texto = (f'Sem procuração eletrônica para o titular do certificado. O contribuinte deve '
+                         f'cadastrá-la no e-CAC. ADN: {mensagem}')
+                _registrar_erro(controle, ControleSincronizacao.SITUACAO_CERTIFICADO, texto, 'E2245',
+                                timedelta(hours=24))
+                if controle.erros_consecutivos < 2:  # _registrar_erro só alerta a partir da 2ª falha
+                    alertas.alerta_sincronizacao(controle, 'falha_sincronizacao', texto)
+                return False
+            _registrar_erro(controle, ControleSincronizacao.SITUACAO_ERRO, f'ADN: {mensagem}',
+                            (codigos[0] if codigos else 'REJEICAO')[:10], intervalo_sem_documentos())
             return False
 
         atual = int(controle.ult_nsu or 0)

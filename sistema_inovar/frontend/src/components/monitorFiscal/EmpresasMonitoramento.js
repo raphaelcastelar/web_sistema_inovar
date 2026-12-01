@@ -14,6 +14,9 @@ import {
 } from './shared';
 
 const FONTES = [['monitorar_nfe', 'NF-e'], ['monitorar_nfse', 'NFS-e'], ['monitorar_cte', 'CT-e'], ['monitorar_mdfe', 'MDF-e']];
+// Fontes que autenticam pelo CNPJ base: não aceitam certificado de outro CNPJ (procuração).
+const FONTES_SEFAZ = ['monitorar_nfe', 'monitorar_cte', 'monitorar_mdfe'];
+const raizCnpj = (cnpj) => String(cnpj || '').replace(/\D/g, '').slice(0, 8);
 const SITUACOES_PROBLEMA = ['erro', 'certificado_invalido', 'indisponivel', 'bloqueado'];
 
 const Interruptor = ({ ativo, onChange, rotulo, descricao, desabilitado }) => (
@@ -39,13 +42,24 @@ const ConfiguracaoModal = ({ empresa, monitor, certificados, pode, ambientesPerm
     const [erro, setErro] = useState('');
     const [salvando, setSalvando] = useState(false);
     const alterar = (patch) => setForm((atual) => ({ ...atual, ...patch }));
-    const raiz = String(empresa.cnpj || '').replace(/\D/g, '').slice(0, 8);
-    const compativeis = certificados.filter((c) => c.ativo && c.cnpj.slice(0, 8) === raiz);
+    const raiz = raizCnpj(empresa.cnpj);
+    const compativeis = certificados.filter((c) => c.ativo && c.cnpj && c.cnpj.slice(0, 8) === raiz);
+    const procuracoes = certificados.filter((c) => c.ativo && c.cnpj && c.cnpj.slice(0, 8) !== raiz);
+    const certSelecionado = certificados.find((c) => String(c.id) === String(form.certificado));
+    const viaProcuracao = Boolean(certSelecionado && certSelecionado.cnpj.slice(0, 8) !== raiz);
+    const escolherCertificado = (valor) => {
+        const escolhido = certificados.find((c) => String(c.id) === String(valor));
+        const procuracao = Boolean(escolhido && escolhido.cnpj.slice(0, 8) !== raiz);
+        alterar(procuracao
+            ? { certificado: valor, monitorar_nfse: true, ...Object.fromEntries(FONTES_SEFAZ.map((f) => [f, false])) }
+            : { certificado: valor });
+    };
     const ambienteFixo = ambientesPermitidos.length === 1;
 
     const salvar = async () => {
         const dados = { ...form, dias_alerta_certificado: form.dias_alerta_certificado.split(',').map((d) => parseInt(d, 10)).filter(Boolean) };
         dados.certificado = form.certificado ? Number(form.certificado) : null;
+        if (viaProcuracao) FONTES_SEFAZ.forEach((f) => { dados[f] = false; });
         dados.ambiente = Number(ambienteFixo ? ambientesPermitidos[0] : form.ambiente);
         if (!pode('ativar_monitoramento')) ['ativo', 'ambiente', 'monitorar_nfe', 'monitorar_nfse', 'monitorar_cte', 'monitorar_mdfe', 'monitorar_eventos'].forEach((k) => delete dados[k]);
         if (!pode('configurar_ciencia_automatica')) { delete dados.ciencia_automatica; delete dados.ciencia_autorizacao_descricao; }
@@ -92,19 +106,35 @@ const ConfiguracaoModal = ({ empresa, monitor, certificados, pode, ambientesPerm
                             )}
                         </label>
                         <label className="block"><span className={labelClass}>Certificado digital</span>
-                            <select className={controlClass} value={form.certificado} onChange={(e) => alterar({ certificado: e.target.value })} disabled={!pode('gerenciar_certificados')}>
+                            <select className={controlClass} value={form.certificado} onChange={(e) => escolherCertificado(e.target.value)} disabled={!pode('gerenciar_certificados')}>
                                 <option value="">Sem certificado</option>
-                                {compativeis.map((c) => <option key={c.id} value={c.id}>{nomeTitular(c.titular)} · até {formatarData(c.valido_ate)}</option>)}
+                                {compativeis.length > 0 && (
+                                    <optgroup label="Da própria empresa (todas as fontes)">
+                                        {compativeis.map((c) => <option key={c.id} value={c.id}>{nomeTitular(c.titular)} · até {formatarData(c.valido_ate)}</option>)}
+                                    </optgroup>
+                                )}
+                                {procuracoes.length > 0 && (
+                                    <optgroup label="Por procuração eletrônica (somente NFS-e)">
+                                        {procuracoes.map((c) => <option key={c.id} value={c.id}>{nomeTitular(c.titular)} · até {formatarData(c.valido_ate)}</option>)}
+                                    </optgroup>
+                                )}
                             </select>
                         </label>
                     </div>
-                    {compativeis.length === 0 && (
-                        <Observacao>Nenhum certificado com o mesmo CNPJ raiz desta empresa. Cadastre o A1 da própria empresa na aba Certificados — o certificado do escritório não consulta documentos de clientes.</Observacao>
+                    {viaProcuracao ? (
+                        <Observacao>
+                            Certificado de outro CNPJ: a NFS-e é consultada no ADN pela <strong>procuração eletrônica</strong> que a empresa outorgou no e-CAC ao titular do certificado.
+                            Sem procuração, o ADN recusa (E2245) e o motivo aparece no histórico. NF-e, CT-e e MDF-e exigem o certificado da própria empresa.
+                        </Observacao>
+                    ) : compativeis.length === 0 && (
+                        <Observacao>Nenhum certificado da própria empresa. Para NF-e, CT-e e MDF-e cadastre o A1 dela na aba Certificados; para a NFS-e você pode usar o certificado do escritório, se a empresa tiver dado procuração eletrônica no e-CAC.</Observacao>
                     )}
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                         {[...FONTES, ['monitorar_eventos', 'Eventos']].map(([campo, rotulo]) => (
                             <label key={campo} className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold transition-colors ${form[campo] ? 'border-slate-900 bg-slate-50 dark:border-slate-100 dark:bg-slate-800/60' : 'border-gray-200 text-gray-500 dark:border-gray-700'}`}>
-                                <input type="checkbox" className={checkboxClass} checked={!!form[campo]} onChange={(e) => alterar({ [campo]: e.target.checked })} disabled={!pode('ativar_monitoramento')} />
+                                <input type="checkbox" className={checkboxClass} checked={!!form[campo]} onChange={(e) => alterar({ [campo]: e.target.checked })}
+                                    disabled={!pode('ativar_monitoramento') || (viaProcuracao && FONTES_SEFAZ.includes(campo))}
+                                    title={viaProcuracao && FONTES_SEFAZ.includes(campo) ? 'Exige o certificado da própria empresa' : undefined} />
                                 {rotulo}
                             </label>
                         ))}
@@ -201,6 +231,7 @@ const EmpresasMonitoramento = ({ pode, ambiente, ambientesPermitidos }) => {
     const [selecionadas, setSelecionadas] = useState([]);
     const [feedback, setFeedback] = useState(null);
     const [sincronizando, setSincronizando] = useState(null);
+    const [certLote, setCertLote] = useState('');
     const podeCertificados = pode('gerenciar_certificados');
 
     const carregarMonitor = useCallback(() => {
@@ -215,6 +246,7 @@ const EmpresasMonitoramento = ({ pode, ambiente, ambientesPermitidos }) => {
 
     const extraFilters = useMemo(() => [
         { key: 'mfAtivas', label: 'Monitoramento ativo', description: 'Somente empresas com o Monitor Fiscal ativo.', predicate: (e) => !!monitor[e.id]?.configuracao?.ativo },
+        { key: 'mfProcuracao', label: 'Por procuração', description: 'NFS-e consultada com o certificado do escritório.', predicate: (e) => !!monitor[e.id]?.configuracao?.certificado_info?.procuracao },
         { key: 'mfSemCertificado', label: 'Sem certificado', description: 'Empresas sem certificado digital vinculado.', predicate: (e) => !monitor[e.id]?.configuracao?.certificado },
         { key: 'mfProblema', label: 'Com problema', description: 'Erro, bloqueio, indisponibilidade ou certificado inválido.', predicate: (e) => (monitor[e.id]?.controles || []).some((ct) => SITUACOES_PROBLEMA.includes(ct.situacao)) },
     ], [monitor]);
@@ -237,6 +269,29 @@ const EmpresasMonitoramento = ({ pode, ambiente, ambientesPermitidos }) => {
             const { data } = await axiosInstance.post(`${API}/empresas/lote/`, { empresa_ids: selecionadas, configuracao });
             const falhas = data.resultados.filter((r) => !r.sucesso);
             setFeedback({ tipo: falhas.length ? 'erro' : 'ok', texto: falhas.length ? falhas.map((f) => `${f.nome}: ${typeof f.erro === 'string' ? f.erro : 'erro'}`).join(' | ') : texto });
+            carregarMonitor();
+        } catch (e) { setFeedback({ tipo: 'erro', texto: erroApi(e) }); }
+    };
+
+    const vincularProcuracaoLote = async () => {
+        const cert = certificados.find((c) => String(c.id) === String(certLote));
+        if (!cert) return;
+        const alvo = selecionadas.length;
+        try {
+            const { data } = await axiosInstance.post(`${API}/empresas/lote/`, {
+                empresa_ids: selecionadas,
+                configuracao: { ativo: true, certificado: cert.id, monitorar_nfse: true },
+            });
+            const ok = data.resultados.filter((r) => r.sucesso);
+            const falhas = data.resultados.filter((r) => !r.sucesso);
+            const proprias = ok.filter((r) => raizCnpj(cert.cnpj) === raizCnpj(filteredEmpresas.find((e) => e.id === r.empresa_id)?.cnpj)).length;
+            setFeedback({
+                tipo: falhas.length ? 'erro' : 'ok',
+                texto: `${nomeTitular(cert.titular)} vinculado a ${ok.length} de ${alvo} empresa(s)`
+                    + (ok.length - proprias > 0 ? ` (${ok.length - proprias} por procuração, somente NFS-e)` : '')
+                    + '. Sincronize para conferir a procuração de cada uma no ADN.'
+                    + (falhas.length ? ` Falhas: ${falhas.map((f) => `${f.nome}: ${typeof f.erro === 'string' ? f.erro : 'erro'}`).join(' | ')}` : ''),
+            });
             carregarMonitor();
         } catch (e) { setFeedback({ tipo: 'erro', texto: erroApi(e) }); }
     };
@@ -276,6 +331,16 @@ const EmpresasMonitoramento = ({ pode, ambiente, ambientesPermitidos }) => {
                                 <button type="button" className={secondaryButtonClass} onClick={() => setSelecionadas([])}>Limpar seleção</button>
                             </div>
                         </div>
+                        {podeCertificados && pode('ativar_monitoramento') && certificados.some((c) => c.ativo && c.cnpj) && (
+                            <div className="mt-3 flex flex-col gap-2 border-t border-slate-200 pt-3 dark:border-slate-700 sm:flex-row sm:items-center">
+                                <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">NFS-e por procuração:</span>
+                                <select className={`${controlClass} h-9 sm:max-w-xs`} value={certLote} onChange={(e) => setCertLote(e.target.value)} aria-label="Certificado para vincular">
+                                    <option value="">Escolha o certificado do escritório</option>
+                                    {certificados.filter((c) => c.ativo && c.cnpj).map((c) => <option key={c.id} value={c.id}>{nomeTitular(c.titular)} · até {formatarData(c.valido_ate)}</option>)}
+                                </select>
+                                <button type="button" className={rowActionClass} disabled={!certLote} onClick={vincularProcuracaoLote}><KeyIcon className="h-4 w-4" /> Vincular e ativar NFS-e</button>
+                            </div>
+                        )}
                         <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Consultas respeitam o intervalo obrigatório de 1 hora sem documentos e os bloqueios da SEFAZ; empresas em espera são consultadas quando permitido.</p>
                     </motion.div>
                 )}
@@ -313,6 +378,7 @@ const EmpresasMonitoramento = ({ pode, ambiente, ambientesPermitidos }) => {
                                     {cert ? (
                                         <div className="space-y-1">
                                             <p className="flex items-center gap-1.5 font-medium text-gray-800 dark:text-gray-100"><KeyIcon className="h-3.5 w-3.5" />{nomeTitular(cert.titular)}</p>
+                                            {cert.procuracao && <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:ring-amber-900">Procuração · só NFS-e</span>}
                                             <Selo valor={cert.vencido ? 'vencido' : cert.dias_para_vencer <= 30 ? 'vencendo' : 'vigente'} texto={cert.vencido ? 'Vencido' : `Válido até ${formatarData(cert.valido_ate)}`} />
                                         </div>
                                     ) : <span className="text-gray-400">Sem certificado</span>}
