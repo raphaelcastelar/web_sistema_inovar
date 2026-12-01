@@ -21,7 +21,7 @@ class Command(BaseCommand):
                 pendentes += 1
         ocorrencias = 0
         for config in ConfiguracaoMonitorFiscal.objects.filter(ativo=True).select_related('empresa'):
-            ocorrencias += auditar_empresa(config.empresa, config.ambiente)
+            ocorrencias += auditar_empresa(config.empresa)
         self.stdout.write(self.style.SUCCESS(
             f'Alertas de certificado: {certificados}; manifestações pendentes: {pendentes}; ocorrências: {ocorrencias}.'
         ))
