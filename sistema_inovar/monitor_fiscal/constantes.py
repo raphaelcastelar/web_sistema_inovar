@@ -67,11 +67,12 @@ FONTE_POR_TIPO = {
 ENDPOINTS = {
     'NFE_DISTRIBUICAO': {
         PRODUCAO: 'https://www1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx',
-        HOMOLOGACAO: 'https://hom.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx',
+        # hom.nfe.fazenda.gov.br passou a responder 404 (conferido em 01/12/2026); hom1 é o endereço vigente.
+        HOMOLOGACAO: 'https://hom1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx',
     },
     'NFE_RECEPCAO_EVENTO_AN': {
         PRODUCAO: 'https://www.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx',
-        HOMOLOGACAO: 'https://hom.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx',
+        HOMOLOGACAO: 'https://hom1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx',
     },
     'CTE_DISTRIBUICAO': {
         PRODUCAO: 'https://www1.cte.fazenda.gov.br/CTeDistribuicaoDFe/CTeDistribuicaoDFe.asmx',

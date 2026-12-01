@@ -162,6 +162,22 @@ def interpretar_retorno_distribuicao(conteudo) -> RetornoDistribuicao:
     return retorno
 
 
+def validar_resposta_soap(resposta):
+    """Rejeita respostas que não são SOAP antes de interpretar o XML.
+
+    Páginas HTML de erro (404 de endereço alterado, 403 do IIS etc.) não podem chegar ao
+    parser: viram erro de comunicação com o status HTTP, e não "erro interno".
+    """
+    if resposta.status in (401, 403):
+        raise ComunicacaoError(
+            f'Acesso negado pelo serviço (HTTP {resposta.status}). Verifique o certificado digital.'
+        )
+    if 'Envelope' not in (resposta.texto or ''):
+        if resposta.status == 404:
+            raise ComunicacaoError('Endereço do serviço governamental não encontrado (HTTP 404).')
+        raise ComunicacaoError(f'Serviço governamental respondeu HTTP {resposta.status} sem envelope SOAP.')
+
+
 class ClienteDistribuicao:
     def __init__(self, fonte, transporte, ambiente):
         if fonte not in SERVICOS:
@@ -176,12 +192,7 @@ class ClienteDistribuicao:
         corpo = envelope_soap12(self.servico, dados, cuf=cuf_autor)
         url = endpoint(self.servico.endpoint_chave, self.ambiente)
         resposta = self.transporte.post(url, corpo, _cabecalhos(self.servico))
-        if resposta.status >= 500 and 'Envelope' not in (resposta.texto or ''):
-            raise ComunicacaoError(f'Serviço governamental respondeu HTTP {resposta.status}.')
-        if resposta.status in (401, 403):
-            raise ComunicacaoError(
-                f'Acesso negado pelo serviço (HTTP {resposta.status}). Verifique o certificado digital.'
-            )
+        validar_resposta_soap(resposta)
         retorno = interpretar_retorno_distribuicao(resposta.conteudo or resposta.texto.encode('utf-8'))
         retorno.xml_resposta = resposta.texto[:20000]
         return retorno
@@ -241,10 +252,7 @@ class ClienteRecepcaoEvento:
             'Content-Type': f'application/soap+xml; charset=utf-8; action="{c.NS_WSDL_NFE_EVENTO}/nfeRecepcaoEvento"'
         }
         resposta = self.transporte.post(url, corpo, headers)
-        if resposta.status in (401, 403):
-            raise ComunicacaoError(f'Acesso negado pelo serviço (HTTP {resposta.status}).')
-        if resposta.status >= 500 and 'Envelope' not in (resposta.texto or ''):
-            raise ComunicacaoError(f'Serviço governamental respondeu HTTP {resposta.status}.')
+        validar_resposta_soap(resposta)
         retorno = interpretar_retorno_evento(resposta.conteudo or resposta.texto.encode('utf-8'))
         retorno.xml_resposta = resposta.texto[:20000]
         return retorno

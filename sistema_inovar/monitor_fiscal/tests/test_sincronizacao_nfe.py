@@ -150,6 +150,20 @@ class SincronizacaoNFeTests(MonitorFiscalTestCase):
         self.assertEqual(self.controle_nfe.situacao, ControleSincronizacao.SITUACAO_INDISPONIVEL)
         self.assertGreater(self.controle_nfe.proxima_consulta_em, timezone.now())
 
+    def test_pagina_html_de_erro_vira_falha_de_comunicacao(self):
+        # Endereço desativado devolve página HTML com DOCTYPE: não pode virar "erro interno".
+        html = '<!DOCTYPE html><html><head><title>The resource cannot be found.</title></head><body>404</body></html>'
+        execucao, _ = self._sincronizar([(404, html)])
+        self.assertEqual(self.controle_nfe.situacao, ControleSincronizacao.SITUACAO_INDISPONIVEL)
+        self.assertIn('HTTP 404', self.controle_nfe.ultima_mensagem)
+        self.assertNotIn('Erro interno', execucao.mensagem)
+        self.assertEqual(self.controle_nfe.ult_nsu, '0')
+
+    def test_html_com_status_200_tambem_e_rejeitado(self):
+        execucao, _ = self._sincronizar([(200, '<!DOCTYPE html><html><body>manutencao</body></html>')])
+        self.assertEqual(self.controle_nfe.situacao, ControleSincronizacao.SITUACAO_INDISPONIVEL)
+        self.assertIn('sem envelope SOAP', execucao.mensagem)
+
     def test_servico_paralisado(self):  # cenário 38
         self._sincronizar([utils.soap_ret_dist('108', 'Servico Paralisado Momentaneamente')])
         self.assertEqual(self.controle_nfe.situacao, ControleSincronizacao.SITUACAO_INDISPONIVEL)
