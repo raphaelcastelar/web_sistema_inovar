@@ -220,6 +220,30 @@ def compatibilidade_contribuinte(info: InfoCertificado, cnpj_contribuinte: str):
     )
 
 
+def eh_procuracao(cnpj_certificado: str, cnpj_contribuinte: str) -> bool:
+    """Certificado de CNPJ com raiz diferente do contribuinte (uso por procuração eletrônica)."""
+    certificado = _somente_digitos(cnpj_certificado)
+    contribuinte = _somente_digitos(cnpj_contribuinte)
+    return len(certificado) == 14 and len(contribuinte) == 14 and certificado[:8] != contribuinte[:8]
+
+
+def compatibilidade_fonte(info: InfoCertificado, cnpj_contribuinte: str, fonte: str):
+    """Como `compatibilidade_contribuinte`, mas considera a fonte consultada.
+
+    O ADN (NFS-e Nacional) aceita consultar outra inscrição quando ela outorgou procuração
+    eletrônica no e-CAC ao titular do certificado (parâmetro cnpjConsulta; sem procuração o
+    ADN rejeita com E2245). NF-e, CT-e e MDF-e continuam exigindo o mesmo CNPJ raiz.
+    """
+    from . import constantes as c
+
+    compativel, motivo = compatibilidade_contribuinte(info, cnpj_contribuinte)
+    if compativel:
+        return compativel, motivo
+    if fonte == c.FONTE_ADN_NFSE and info.cnpj and eh_procuracao(info.cnpj, cnpj_contribuinte):
+        return True, 'Consulta por procuração eletrônica (e-CAC) no ADN.'
+    return False, motivo
+
+
 @contextlib.contextmanager
 def arquivos_mtls(conteudo_pfx: bytes, senha: str):
     """Disponibiliza (cert_path, key_path, key_password) temporários para mTLS."""

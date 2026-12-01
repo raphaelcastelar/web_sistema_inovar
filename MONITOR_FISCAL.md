@@ -123,6 +123,20 @@ Fontes consultadas em 24/11/2026.
     HTTP 404 = nenhum documento, 400 = rejeição.
   - Pendente: regras de limite de consumo do ADN — adotado o mesmo intervalo de 1 hora sem
     documentos e bloqueio em HTTP 429, **sem base oficial confirmada**.
+
+#### 3.4.1 NFS-e por procuração eletrônica (certificado do escritório)
+
+- Validado em produção restrita em 01/12/2026 com o certificado do escritório: clientes que
+  outorgaram procuração no e-CAC retornaram `TipoConsulta: "Procuracao"` (com ou sem documentos);
+  cliente sem procuração retornou HTTP 400 `E2245` ("Não há procuração da inscrição X para a Y").
+- Regra no sistema (`certificados.compatibilidade_fonte`): certificado PJ de outro CNPJ raiz é
+  aceito **somente** para a fonte ADN; ao vinculá-lo, NF-e, CT-e e MDF-e são desligadas e não
+  podem ser religadas enquanto o certificado for de procuração.
+- Vínculo individual (Configurar) ou em lote (Empresas monitoradas › seleção › "NFS-e por
+  procuração"). Cada empresa mantém seu próprio NSU (`cnpjConsulta` = CNPJ da empresa).
+- `E2245`: controle fica em "Certificado inválido ou incompatível", alerta imediato e nova
+  tentativa em 24 h (a procuração pode ser cadastrada depois).
+
 - **Cobertura:** o ADN só contém notas de municípios integrados ao padrão nacional, a partir da
   data de adesão. Não há conectores municipais nesta etapa.
 - Consulta pontual por NSU no ADN não foi implementada (não confirmada na documentação lida).
@@ -328,8 +342,7 @@ de teste gerado na hora (`monitor_fiscal/tests/utils.py`). Mapeamento dos cenár
   (próxima consulta permitida); não usa `consChNFe` para isso.
 - **Outro sistema consultando o mesmo CNPJ** consome a mesma sequência; o sistema registra
   inconsistência quando recebe rejeição de NSU superior (589/493), mas não detecta todos os casos.
-- **Procuração eletrônica:** não implementada para NF-e/CT-e (não há previsão nos serviços de
-  distribuição). No ADN a procuração é aceita pelo próprio serviço (seção 3.4), mas o sistema ainda
-  exige certificado do mesmo CNPJ raiz.
+- **Procuração eletrônica:** não existe para NF-e/CT-e/MDF-e (autenticação pelo CNPJ base). No ADN
+  ela é suportada desde 01/12/2026 (seção 3.4.1).
 - Fora do escopo desta etapa (estrutura preparada via campo `fontes`/`FONTE_CHOICES`): coletor
   local, pastas, ERP, e-mail, prefeituras, emissão, apuração.

@@ -107,7 +107,7 @@ const Certificados = () => {
                                 })}
                             </div>
                         )}
-                        <p className="mt-1 text-[11px] text-gray-500">Somente empresas do mesmo CNPJ raiz do certificado são aceitas.</p>
+                        <p className="mt-1 text-[11px] text-gray-500">Aqui, somente empresas do mesmo CNPJ raiz. Para usar este certificado na NFS-e de clientes por procuração, vincule em Empresas monitoradas.</p>
                     </div>
                     <button type="submit" className={primaryButtonClass} disabled={!arquivo || enviando}>
                         {enviando ? <ArrowPathIcon className="h-4 w-4 animate-spin" /> : <ShieldCheckIcon className="h-4 w-4" />}
@@ -117,8 +117,9 @@ const Certificados = () => {
             </form>
 
             <Observacao>
-                Os serviços de distribuição autenticam pelo CNPJ raiz: cada certificado só consulta estabelecimentos do próprio CNPJ raiz.
-                Procuração eletrônica da Receita não vale para a SEFAZ.
+                NF-e, CT-e e MDF-e autenticam pelo CNPJ raiz: exigem o certificado da própria empresa (procuração não vale na SEFAZ).
+                Já a NFS-e Nacional (ADN) aceita o certificado do escritório para clientes que outorgaram procuração eletrônica no e-CAC
+                — selecione as empresas em Empresas monitoradas e use “NFS-e por procuração”.
             </Observacao>
             <Feedback feedback={feedback} onFechar={() => setFeedback(null)} />
 

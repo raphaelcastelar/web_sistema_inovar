@@ -56,6 +56,24 @@ class RetornoADN:
     bruto: str = ''
 
 
+def codigos_erro(erros):
+    """Códigos das mensagens do ADN (ex.: E2245), em ordem."""
+    return [str(_campo(e, 'Codigo', padrao='') or '') for e in erros if isinstance(e, dict) and _campo(e, 'Codigo')]
+
+
+def texto_erros(erros):
+    """'E2245: Não há procuração...; E2220: ...' a partir de MensagemProcessamento."""
+    partes = []
+    for e in erros or []:
+        if isinstance(e, dict):
+            codigo = _campo(e, 'Codigo', padrao='') or ''
+            descricao = ' '.join(str(x) for x in (_campo(e, 'Descricao'), _campo(e, 'Complemento')) if x)
+            partes.append(f'{codigo}: {descricao}'.strip(': ') if codigo else descricao)
+        elif e:
+            partes.append(str(e))
+    return '; '.join(p for p in partes if p)[:1000]
+
+
 def _parametros():
     padrao = {'cnpj': 'cnpjConsulta', 'lote': 'lote'}
     padrao.update(getattr(settings, 'MONITOR_FISCAL_ADN_PARAMETROS', {}) or {})
