@@ -17,10 +17,10 @@ Módulo de captura, central e auditoria de documentos fiscais eletrônicos da IN
 
 | Integração | Implementada | Testes automatizados | Homologação | Produção |
 |---|---|---|---|---|
-| NF-e — NFeDistribuicaoDFe (distNSU, consNSU, consChNFe) | Sim | Sim | HTTP 403 no TLS (ver 9) | mTLS aceito (WSDL 200); consulta não validada |
-| Manifestação do destinatário — NFeRecepcaoEvento4 (AN) | Sim | Sim | HTTP 403 no TLS (ver 9) | Não validada |
-| CT-e — CTeDistribuicaoDFe (distNSU, consNSU) | Sim | Sim | HTTP 403 no TLS (ver 9) | mTLS aceito (WSDL 200); consulta não validada |
-| NFS-e — ADN API de Contribuintes (GET /DFe/{NSU}) | Sim, contrato conferido no Swagger (3.4) | Sim | Validada (NENHUM_DOCUMENTO_LOCALIZADO) | Não validada |
+| NF-e — NFeDistribuicaoDFe (distNSU, consNSU, consChNFe) | Sim | Sim | Endereço corrigido para hom1 (01/12); aguardando nova consulta | mTLS aceito (WSDL 200); consulta não validada |
+| Manifestação do destinatário — NFeRecepcaoEvento4 (AN) | Sim | Sim | Endereço corrigido para hom1 (01/12); não validada | Não validada |
+| CT-e — CTeDistribuicaoDFe (distNSU, consNSU) | Sim | Sim | Validada (cStat 137, 01/12/2026) | mTLS aceito (WSDL 200); consulta não validada |
+| NFS-e — ADN API de Contribuintes (GET /DFe/{NSU}) | Sim, contrato conferido no Swagger (3.4) | Sim | Validada com documento real (NSU 1, NFS-e tomada, 01/12/2026) | Não validada |
 | MDF-e — MDFeDistribuicaoDFe | Sim (opcional, desligado por padrão) | Parcial (montagem/parsing) | TLS ok com bundle ICP-Brasil; consulta não validada | Não validada |
 | Importação manual (XML/ZIP) | Sim | Sim | n/a | n/a |
 
@@ -60,7 +60,8 @@ Fontes consultadas em 24/11/2026.
 ### 3.1 NF-e — NFeDistribuicaoDFe (Ambiente Nacional)
 
 - Produção: `https://www1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx`
-- Homologação: `https://hom.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx`
+- Homologação: `https://hom1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx`
+  (`hom.nfe` passou a responder 404 em 01/12/2026)
 - Fonte: relação de Web Services do AN publicada pela SEFAZ-SP; leiaute no MOC
   (`moc.sped.fazenda.pr.gov.br/NFe_NFCe/NFeDistribuicaoDFe.html`, atualizado até NT 2026.008).
 - SOAP 1.2, método `nfeDistDFeInteresse`, `distDFeInt` versão 1.01, retorno `retDistDFeInt`
@@ -80,7 +81,7 @@ Fontes consultadas em 24/11/2026.
 ### 3.2 Manifestação do destinatário — NFeRecepcaoEvento4 (AN, cOrgao 91)
 
 - Produção: `https://www.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx`
-- Homologação: `https://hom.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx`
+- Homologação: `https://hom1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx`
 - Leiaute: MOC, Recepção de Evento — Parte Geral e Manifestação do Destinatário.
 - Eventos 210210, 210200, 210220, 210240; `envEvento` 1.00; `verEvento` 1.00;
   `Id = "ID" + tpEvento + chave + nSeqEvento(2)`; assinatura enveloped RSA-SHA1/C14N 1.0 sobre
@@ -311,13 +312,10 @@ de teste gerado na hora (`monitor_fiscal/tests/utils.py`). Mapeamento dos cenár
 
 ## 9. Limitações conhecidas e pendências
 
-- **Homologação do Ambiente Nacional recusa alguns certificados (HTTP 403).** Em 26/11/2026,
-  `hom.nfe`, `hom1.nfe` e `hom1.cte.fazenda.gov.br` pediram o certificado por renegociação TLS,
-  receberam-no (Certificate + CertificateVerify concluídos) e responderam 403 do IIS, enquanto
-  `www1.nfe`/`www1.cte` (produção) aceitaram o mesmo certificado e o mesmo código. É restrição do
-  servidor de homologação para a cadeia do certificado (AC SyngularID Múltipla / Raiz v5), não do
-  sistema. Alternativas: testar em homologação com certificado de outra AC, ou validar em produção
-  com uma empresa piloto respeitando o intervalo de 1 hora.
+- **Instabilidade da homologação do Ambiente Nacional.** Em 26/11/2026 `hom.nfe`, `hom1.nfe` e
+  `hom1.cte` responderam HTTP 403 a um certificado válido; em 01/12/2026 os mesmos certificados foram
+  aceitos em `hom1.nfe` e `hom1.cte`, e `hom.nfe` passou a responder 404. Respostas sem envelope
+  SOAP (páginas HTML de erro) agora viram erro de comunicação com o status HTTP.
 - **XSD:** os schemas oficiais não estão embarcados; a validação atual é estrutural (leiaute,
   chave com DV, protocolo, ambiente). Próximo passo: incluir os pacotes de schemas vigentes e
   validar com `lxml.etree.XMLSchema`.

@@ -44,6 +44,7 @@ class InstalacaoSomenteHomologacaoTests(MonitorFiscalTestCase):
         transporte = utils.TransporteFalso([utils.soap_ret_dist('137', 'Nenhum documento localizado')])
         sincronizacao.sincronizar(controle, transporte=transporte)
         self.assertEqual(transporte.requisicoes[0]['url'], c.ENDPOINTS['NFE_DISTRIBUICAO'][c.HOMOLOGACAO])
+        self.assertTrue(transporte.requisicoes[0]['url'].startswith('https://hom1.nfe.fazenda.gov.br/'))
         self.assertIn(b'<tpAmb>2</tpAmb>', transporte.requisicoes[0]['corpo'])
 
     def test_manifestacao_de_documento_de_producao_bloqueada(self):
