@@ -26,8 +26,31 @@ def _ocorrencia(empresa, regra, severidade, descricao, chave, documento=None):
     return criado
 
 
-def auditar_empresa(empresa, ambiente=c.PRODUCAO):
+def ambientes_da_empresa(empresa):
+    """Ambientes em que a empresa tem documentos ou controles de sincronização."""
+    ambientes = set(DocumentoFiscal.objects.filter(empresa=empresa).values_list('ambiente', flat=True).distinct())
+    ambientes |= set(ControleSincronizacao.objects.filter(empresa=empresa).values_list('ambiente', flat=True).distinct())
+    return sorted(ambientes)
+
+
+def auditar_empresa(empresa, ambiente=None):
+    """Executa as verificações. Sem `ambiente`, audita todos os ambientes da empresa.
+
+    Na homologação convivem documentos de homologação (sincronizados) e de produção
+    (XMLs reais importados); auditar só um deles deixava parte da base sem verificação.
+    """
     agora = timezone.now()
+    ambientes = [ambiente] if ambiente is not None else ambientes_da_empresa(empresa)
+    criadas = sum(_auditar_ambiente(empresa, amb, agora) for amb in ambientes)
+    config = getattr(empresa, 'monitor_fiscal', None)
+    if config and config.certificado and (config.certificado.valido_ate - agora).days <= 30:
+        criadas += _ocorrencia(empresa, 'certificado_vencimento', 'atencao' if config.certificado.valido_ate > agora else 'critica',
+                               f'Certificado digital válido até {config.certificado.valido_ate:%d/%m/%Y}.',
+                               f'{empresa.pk}:{config.certificado.pk}')
+    return criadas
+
+
+def _auditar_ambiente(empresa, ambiente, agora):
     criadas = 0
     docs = DocumentoFiscal.objects.filter(empresa=empresa, ambiente=ambiente)
 
@@ -100,7 +123,7 @@ def auditar_empresa(empresa, ambiente=c.PRODUCAO):
             empresa, 'possivel_duplicidade', 'atencao',
             f'{grupo["qtd"]} documentos {grupo["tipo_documento"]} com mesmo emitente, série e número '
             f'({grupo["serie"]}/{grupo["numero"]}) e chaves diferentes.',
-            f'{empresa.pk}:{grupo["tipo_documento"]}:{grupo["emitente_documento"]}:{grupo["serie"]}:{grupo["numero"]}',
+            f'{empresa.pk}:{ambiente}:{grupo["tipo_documento"]}:{grupo["emitente_documento"]}:{grupo["serie"]}:{grupo["numero"]}',
         )
 
     entrada = docs.filter(classificacao__in=['entrada', 'servico_tomado', 'transporte_contratado'])
@@ -110,18 +133,12 @@ def auditar_empresa(empresa, ambiente=c.PRODUCAO):
         if doc and doc.capturado_em > agora - timedelta(days=30):
             criadas += _ocorrencia(empresa, 'fornecedor_novo', 'informativa',
                                    f'Primeiro documento do fornecedor {doc.emitente_nome} ({doc.emitente_documento}).',
-                                   f'{empresa.pk}:{doc.emitente_documento}', doc)
+                                   f'{empresa.pk}:{ambiente}:{doc.emitente_documento}', doc)
 
     for controle in ControleSincronizacao.objects.filter(empresa=empresa, ambiente=ambiente).exclude(lacunas_nsu=[]):
         criadas += _ocorrencia(empresa, 'lacuna_nsu', 'atencao',
                                f'{controle.get_fonte_display()}: {len(controle.lacunas_nsu)} NSU(s) faltante(s) '
                                'identificado(s) na sequência de distribuição.', f'{controle.pk}:{len(controle.lacunas_nsu)}')
-
-    config = getattr(empresa, 'monitor_fiscal', None)
-    if config and config.certificado and (config.certificado.valido_ate - agora).days <= 30:
-        criadas += _ocorrencia(empresa, 'certificado_vencimento', 'atencao' if config.certificado.valido_ate > agora else 'critica',
-                               f'Certificado digital válido até {config.certificado.valido_ate:%d/%m/%Y}.',
-                               f'{empresa.pk}:{config.certificado.pk}')
     return criadas
 
 
