@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-    ArrowUpTrayIcon, BeakerIcon, BellAlertIcon, BuildingOffice2Icon, ChartBarIcon, DocumentTextIcon,
+    ArrowUpTrayIcon, BeakerIcon, BellAlertIcon, BuildingOffice2Icon, ChartBarIcon, CloudArrowUpIcon, DocumentTextIcon,
     HandRaisedIcon, KeyIcon, ShieldCheckIcon, TableCellsIcon,
 } from '@heroicons/react/24/outline';
 import axiosInstance from '../../api/axiosInstance';
@@ -14,6 +14,7 @@ import Certificados from './Certificados';
 import Importacao from './Importacao';
 import AlertasAuditoria from './AlertasAuditoria';
 import Relatorios from './Relatorios';
+import Dominio from './Dominio';
 
 const ABAS = [
     { chave: 'visao', titulo: 'Visão geral', icone: ChartBarIcon, permissao: 'view_documentofiscal' },
@@ -24,6 +25,7 @@ const ABAS = [
     { chave: 'importacao', titulo: 'Importação', icone: ArrowUpTrayIcon, permissao: 'importar_xml' },
     { chave: 'auditoria', titulo: 'Alertas e auditoria', icone: BellAlertIcon, permissao: 'view_documentofiscal' },
     { chave: 'relatorios', titulo: 'Relatórios', icone: TableCellsIcon, permissao: 'consultar_relatorios' },
+    { chave: 'dominio', titulo: 'Domínio', icone: CloudArrowUpIcon, permissao: 'view_documentofiscal' },
 ];
 
 const ARMAZENAMENTO_ABA = 'monitorFiscalAba';
@@ -106,6 +108,7 @@ const MonitorFiscalPage = () => {
                     {abaAtual === 'importacao' && <Importacao />}
                     {abaAtual === 'auditoria' && <AlertasAuditoria {...props} />}
                     {abaAtual === 'relatorios' && <Relatorios {...props} />}
+                    {abaAtual === 'dominio' && <Dominio {...props} />}
                 </>
             )}
         </motion.div>

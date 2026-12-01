@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
     AdjustmentsHorizontalIcon, ArchiveBoxArrowDownIcon, ArrowPathIcon, CheckBadgeIcon, CodeBracketIcon,
     DocumentArrowDownIcon, DocumentMagnifyingGlassIcon, DocumentTextIcon, ExclamationTriangleIcon, FunnelIcon,
-    HandRaisedIcon, XMarkIcon,
+    CloudArrowUpIcon, HandRaisedIcon, XMarkIcon,
 } from '@heroicons/react/24/outline';
 import axiosInstance from '../../api/axiosInstance';
 import {
@@ -19,8 +19,10 @@ const filtrosIniciais = (ambiente, modoManifestacao) => ({
     situacao_manifestacao: modoManifestacao ? 'nao_manifestada,ciencia' : '', situacao_conferencia: '', origem: '',
     emissao_inicio: '', emissao_fim: '', captura_inicio: '', captura_fim: '', competencia: '', chave: '', numero: '',
     serie: '', emitente: '', destinatario: '', documento: '', municipio: '', valor_min: '', valor_max: '',
-    estabelecimento: '', ambiente: String(ambiente), ordenacao: '-data_emissao',
+    estabelecimento: '', dominio: '', ambiente: String(ambiente), ordenacao: '-data_emissao',
 });
+
+const ROTULO_DOMINIO = { pendente: 'na fila', enviado: 'aguardando', armazenado: 'armazenado', erro: 'erro' };
 
 const OPCOES = {
     tipo_documento: [['NFE', 'NF-e'], ['NFSE', 'NFS-e'], ['CTE', 'CT-e'], ['MDFE', 'MDF-e']],
@@ -34,6 +36,7 @@ const OPCOES = {
     situacao_conferencia: [['pendente', 'Pendente'], ['conferido', 'Conferido'], ['inconsistente', 'Com inconsistência'], ['em_analise', 'Aguardando análise']],
     origem: [['AN_NFE', 'SEFAZ · NF-e'], ['AN_CTE', 'SEFAZ · CT-e'], ['ADN_NFSE', 'ADN · NFS-e'], ['AN_MDFE', 'SVRS · MDF-e'], ['IMPORTACAO_MANUAL', 'Importação manual']],
     ambiente: [['1', 'Produção'], ['2', 'Homologação']],
+    dominio: [['nao_enviado', 'Não enviado'], ['pendente', 'Na fila'], ['enviado', 'Aguardando confirmação'], ['armazenado', 'Armazenado'], ['erro', 'Com erro']],
     ordenacao: [['-data_emissao', 'Emissão mais recente'], ['data_emissao', 'Emissão mais antiga'], ['-valor_total', 'Maior valor'],
         ['valor_total', 'Menor valor'], ['-capturado_em', 'Captura mais recente'], ['emitente_nome', 'Emitente (A-Z)'], ['empresa__nome', 'Empresa (A-Z)']],
 };
@@ -154,6 +157,7 @@ const DetalheDocumento = ({ id, pode, ambientesPermitidos, onFechar, onAtualizad
                         {doc.situacao_manifestacao !== 'nao_aplicavel' && <Selo valor={doc.situacao_manifestacao} texto={doc.situacao_manifestacao_display} />}
                         <Selo valor={doc.situacao_conferencia} texto={`Conferência: ${doc.situacao_conferencia_display}`} />
                         {doc.ambiente === 2 && <Selo tom="ambar" texto="Homologação · sem valor fiscal" />}
+                        {doc.dominio && <Selo valor={doc.dominio.situacao} texto={`Domínio: ${doc.dominio.situacao_display}`} />}
                     </div>
                 </div>
             )}
@@ -379,6 +383,7 @@ const Documentos = ({ pode, ambiente, ambientesPermitidos, modoManifestacao = fa
     const [feedback, setFeedback] = useState(null);
     const [avancado, setAvancado] = useState(false);
     const [exportando, setExportando] = useState(false);
+    const [enviando, setEnviando] = useState(false);
 
     const alterar = (patch) => setFiltros((atual) => ({ ...atual, ...patch }));
 
@@ -414,6 +419,21 @@ const Documentos = ({ pode, ambiente, ambientesPermitidos, modoManifestacao = fa
             setFeedback({ tipo: 'ok', texto: 'Exportação gerada. O ZIP é organizado por empresa, ano, mês, tipo e classificação.' });
         } catch { setFeedback({ tipo: 'erro', texto: 'Não foi possível exportar. Refine os filtros (limite de 20.000 documentos).' }); }
         setExportando(false);
+    };
+
+    const enviarDominio = async () => {
+        setEnviando(true);
+        try {
+            const { data } = await axiosInstance.post(`${API}/dominio/enviar/`, { documentos: selecionados });
+            const motivos = [...new Set(data.ignorados.map((i) => i.motivo))];
+            const partes = [`${data.enfileirados} documento(s) colocado(s) na fila de envio à Domínio.`];
+            if (data.ignorados.length) partes.push(`${data.ignorados.length} não enviado(s): ${motivos.join(' ')}`);
+            if (!data.credenciais_configuradas && data.enfileirados) partes.push('O envio começa quando as credenciais de parceiro da Domínio forem configuradas no servidor.');
+            setFeedback({ tipo: data.enfileirados ? 'ok' : 'erro', texto: partes.join(' ') });
+            setSelecionados([]);
+            carregar();
+        } catch (e) { setFeedback({ tipo: 'erro', texto: erroApi(e) }); }
+        setEnviando(false);
     };
 
     const filtrosAtivos = Object.entries(aplicados).filter(([k, v]) => v !== '' && v !== inicial[k]).length;
@@ -461,6 +481,7 @@ const Documentos = ({ pode, ambiente, ambientesPermitidos, modoManifestacao = fa
                                 <Selecao nome="situacao_manifestacao" rotulo="Manifestação" {...props} />
                                 <Selecao nome="situacao_conferencia" rotulo="Conferência" {...props} />
                                 <Selecao nome="origem" rotulo="Origem" {...props} />
+                                <Selecao nome="dominio" rotulo="Envio à Domínio" {...props} />
                                 <Texto nome="competencia" rotulo="Competência" tipo="month" {...props} />
                                 <Texto nome="captura_inicio" rotulo="Captura de" tipo="date" {...props} />
                                 <Texto nome="captura_fim" rotulo="Captura até" tipo="date" {...props} />
@@ -501,6 +522,11 @@ const Documentos = ({ pode, ambiente, ambientesPermitidos, modoManifestacao = fa
                             {pode('baixar_documentos') && (
                                 <button type="button" className={primaryButtonClass} onClick={() => exportar(true)} disabled={exportando}>
                                     <ArchiveBoxArrowDownIcon className="h-4 w-4" /> Exportar selecionados
+                                </button>
+                            )}
+                            {pode('solicitar_sincronizacao') && (
+                                <button type="button" className={secondaryButtonClass} onClick={enviarDominio} disabled={enviando}>
+                                    {enviando ? <ArrowPathIcon className="h-4 w-4 animate-spin" /> : <CloudArrowUpIcon className="h-4 w-4" />} Enviar à Domínio
                                 </button>
                             )}
                             <button type="button" className={secondaryButtonClass} onClick={() => setSelecionados([])}>Limpar seleção</button>
@@ -563,6 +589,7 @@ const Documentos = ({ pode, ambiente, ambientesPermitidos, modoManifestacao = fa
                                     {d.situacao_xml !== 'completo' && <Selo valor={d.situacao_xml} texto={d.situacao_xml_display} />}
                                     {['nao_manifestada', 'ciencia'].includes(d.situacao_manifestacao) && <Selo valor={d.situacao_manifestacao} texto={d.situacao_manifestacao_display} />}
                                     {d.situacao_conferencia === 'conferido' && <Selo valor="conferido" texto="Conferido" />}
+                                    {d.dominio && <Selo valor={d.dominio.situacao} texto={`Domínio: ${ROTULO_DOMINIO[d.dominio.situacao] || d.dominio.situacao_display}`} />}
                                 </div>
                             </td>
                         </tr>

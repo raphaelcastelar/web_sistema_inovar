@@ -243,3 +243,29 @@ MONITOR_FISCAL_ADN_PARAMETROS = {
     'cnpj': config('MONITOR_FISCAL_ADN_PARAM_CNPJ', default='cnpjConsulta'),
     'lote': config('MONITOR_FISCAL_ADN_PARAM_LOTE', default='lote'),
 }
+
+# Integração com a Domínio (Thomson Reuters/Onvio): envio dos XMLs à Escrita Fiscal.
+# Client ID/Secret são do sistema parceiro (programa de parceiros da Domínio); a chave de
+# cada empresa é gerada pelo escritório no Onvio e cadastrada na tela. Token, audience e
+# ativação conferidos no suporte Domínio (solução 8476); envio e consulta do lote ainda
+# dependem da especificação/Postman do programa de parceiros.
+DOMINIO_CLIENT_ID = config('DOMINIO_CLIENT_ID', default='')
+DOMINIO_CLIENT_SECRET = config('DOMINIO_CLIENT_SECRET', default='')
+DOMINIO_AUDIENCE = config('DOMINIO_AUDIENCE', default='409f91f6-dc17-44c8-a5d8-e0a1bafd8b67')  # suporte Domínio 8476
+# O passo a passo do suporte mostra client_id/secret no corpo e também em Basic Auth; corpo é o padrão.
+DOMINIO_TOKEN_BASIC_AUTH = config('DOMINIO_TOKEN_BASIC_AUTH', default=False, cast=bool)
+DOMINIO_URL_TOKEN = config('DOMINIO_URL_TOKEN', default='https://auth.thomsonreuters.com/oauth/token')
+DOMINIO_URL_ATIVACAO = config(
+    'DOMINIO_URL_ATIVACAO', default='https://api.onvio.com.br/dominio/integration/v1/activation/enable')
+DOMINIO_URL_INFO_CHAVE = config(
+    'DOMINIO_URL_INFO_CHAVE', default='https://api.onvio.com.br/dominio/integration/v1/activation/info')
+DOMINIO_URL_ENVIO = config('DOMINIO_URL_ENVIO', default='https://api.onvio.com.br/dominio/invoice/v3/batches')
+DOMINIO_URL_CONSULTA = config(
+    'DOMINIO_URL_CONSULTA', default='https://api.onvio.com.br/dominio/invoice/v3/batches/{id}')
+DOMINIO_TIMEOUT = config('DOMINIO_TIMEOUT', default=60, cast=int)
+# Ambientes fiscais dos documentos que podem ir à Domínio. Documentos de homologação da
+# SEFAZ (2) não têm valor fiscal e nunca devem chegar à Escrita Fiscal de um cliente.
+DOMINIO_AMBIENTES_DOCUMENTO = [
+    int(valor) for valor in csv_config('DOMINIO_AMBIENTES_DOCUMENTO', default='1') if valor.isdigit()
+]
+DOMINIO_ENVIOS_POR_EXECUCAO = config('DOMINIO_ENVIOS_POR_EXECUCAO', default=200, cast=int)

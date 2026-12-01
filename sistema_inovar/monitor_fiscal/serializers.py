@@ -115,6 +115,14 @@ class DocumentoListaSerializer(serializers.ModelSerializer):
     situacao_xml_display = serializers.CharField(source='get_situacao_xml_display', read_only=True)
     situacao_manifestacao_display = serializers.CharField(source='get_situacao_manifestacao_display', read_only=True)
     situacao_conferencia_display = serializers.CharField(source='get_situacao_conferencia_display', read_only=True)
+    dominio = serializers.SerializerMethodField()
+
+    def get_dominio(self, obj):
+        envio = getattr(obj, 'envio_dominio', None) if hasattr(obj, 'envio_dominio') else None
+        if envio is None:
+            return None
+        return {'id': envio.pk, 'situacao': envio.situacao, 'situacao_display': envio.get_situacao_display(),
+                'mensagem': envio.mensagem, 'atualizado_em': envio.atualizado_em}
 
     class Meta:
         model = DocumentoFiscal
@@ -124,7 +132,7 @@ class DocumentoListaSerializer(serializers.ModelSerializer):
             'emitente_nome', 'destinatario_documento', 'destinatario_nome', 'valor_total', 'classificacao',
             'classificacao_display', 'situacao_fiscal', 'situacao_fiscal_display', 'situacao_xml',
             'situacao_xml_display', 'situacao_manifestacao', 'situacao_manifestacao_display',
-            'situacao_conferencia', 'situacao_conferencia_display', 'fontes', 'municipio_nome', 'uf',
+            'situacao_conferencia', 'situacao_conferencia_display', 'fontes', 'municipio_nome', 'uf', 'dominio',
         ]
 
 

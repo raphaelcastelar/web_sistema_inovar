@@ -128,6 +128,11 @@ Como funciona:
 - [ ] **Decidir** se o relatório deve aparecer no app do cliente (hoje está oculto).
 - [ ] **Produção:** fazer o merge da branch `sitfis` em `deploy-do` e o deploy. Não há migration; o tipo de documento é criado na primeira emissão.
 
+## Integração com a Domínio
+
+Detalhes, checklist da especificação e roteiro de testes em [INTEGRACAO_DOMINIO.md](INTEGRACAO_DOMINIO.md).
+Fase 1 pronta no branch `dominio` (não commitada nem publicada). Aguardando a aprovação da Contech como parceira da Domínio.
+
 ## Ambiente de homologação
 
 O servidor é o Droplet `167.71.24.230`. A homologação fica em `/opt/apps/web_sistema_inovar_homologacao` (serviço `sistema-inovar-homologacao`), com acesso pelo ZeroTier. Ela compartilha o banco e os arquivos com a produção.

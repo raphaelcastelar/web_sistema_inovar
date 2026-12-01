@@ -448,8 +448,15 @@ def painel_monitoramento(request):
 
 def _filtrar_documentos(request):
     p = request.query_params
-    qs = DocumentoFiscal.objects.filter(empresa__in=empresas_acessiveis(request.user)).select_related('empresa')
+    qs = (DocumentoFiscal.objects.filter(empresa__in=empresas_acessiveis(request.user))
+          .select_related('empresa', 'envio_dominio'))
     qs = qs.filter(ambiente=int(p.get('ambiente') or ambiente_padrao()))
+    if p.get('dominio'):
+        situacoes = p['dominio'].split(',')
+        filtro_dominio = Q(envio_dominio__situacao__in=situacoes)
+        if 'nao_enviado' in situacoes:
+            filtro_dominio |= Q(envio_dominio__isnull=True)
+        qs = qs.filter(filtro_dominio)
     if p.get('empresa'):
         qs = qs.filter(empresa_id=p['empresa'])
     if p.get('estabelecimento'):
