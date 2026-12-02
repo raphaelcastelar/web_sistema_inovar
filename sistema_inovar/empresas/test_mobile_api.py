@@ -381,11 +381,11 @@ class MobileApiTests(APITestCase):
                 'empresa': self.company.pk,
                 'folder_key': 'pessoal_guias',
                 'tipo_documento': fgts.pk,
-                'nome_arquivo': 'Guia FGTS - 11-2026.pdf',
+                'nome_arquivo': 'GUIAFGTS112026.pdf',
                 'ano': '2026',
                 'mes': '11',
                 'caminho_arquivo': SimpleUploadedFile(
-                    'Guia FGTS - 11-2026.pdf', content, content_type='application/pdf',
+                    'GUIAFGTS112026.pdf', content, content_type='application/pdf',
                 ),
             }, format='multipart')
 
@@ -393,10 +393,10 @@ class MobileApiTests(APITestCase):
         self.assertEqual(upload(b'%PDF-1.4\nsegunda').status_code, 201)
         documents = DocumentoEmpresa.objects.filter(empresa=self.company, tipo_documento=fgts)
         current = documents.get(status='disponivel')
-        self.assertEqual(current.nome_arquivo, 'Guia FGTS - 11-2026.pdf')
+        self.assertEqual(current.nome_arquivo, 'GUIAFGTS112026.pdf')
         self.assertEqual(current.versao, 2)
         archived = documents.get(status='substituido')
-        self.assertTrue(archived.nome_arquivo.startswith('Guia_FGTS_11_2026_V1_'), archived.nome_arquivo)
+        self.assertTrue(archived.nome_arquivo.startswith('GUIAFGTS112026_V1_'), archived.nome_arquivo)
 
     def test_sync_classifies_standard_personnel_files(self):
         self.assertEqual(

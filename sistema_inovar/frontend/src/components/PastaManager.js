@@ -132,6 +132,26 @@ const annualFoldersOf = group => (pastaGroups[group] || []).filter(tipo => pasta
 const isPeriodicGroup = group => (pastaGroups[group] || []).some(tipo => pastaConfig[tipo].period !== 'none');
 const padMonth = value => String(value || '').padStart(2, '0');
 
+// Nome padrão: tipo sem espaços/acentos + competência. Ex.: "GUIAINSS112026.pdf".
+// "Outro", XML e a pasta Outros mantêm o nome original (podem ter vários por mês).
+const standardFileName = (type, ano, mes, originalName) => {
+    if (!type || type.ilimitado || ['fiscal_xml', 'outros'].includes(type.folder_key)) return null;
+    const base = String(type.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!base) return null;
+    const period = pastaConfig[type.folder_key]?.period;
+    let competence = '';
+    if (period === 'monthly') {
+        if (!ano || !mes) return null;
+        competence = `${padMonth(mes)}${ano}`;
+    } else if (period === 'annual') {
+        if (!ano) return null;
+        competence = String(ano);
+    }
+    const extension = (String(originalName || '').match(/\.[^.]+$/)?.[0] || '').toLowerCase();
+    return `${base}${competence}${extension}`;
+};
+
 // Subpastas que recebem arquivos no nível aberto do explorador.
 const foldersForTarget = target => {
     if (!target) return [];
@@ -214,7 +234,7 @@ const ExplorerTile = ({ title, subtitle, count, onClick, highlight, note }) => {
             type="button"
             onClick={onClick}
             className={`group flex min-h-[4.5rem] w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${highlight
-                    ? 'border-brass-500/60 bg-white hover:border-brass-500 dark:bg-gray-900'
+                    ? 'border-brass-500 bg-brass-50 ring-1 ring-brass-500/40 hover:bg-brass-100/60 dark:bg-brass-900/20'
                     : 'border-gray-200 bg-white hover:border-brass-500 dark:border-gray-700 dark:bg-gray-900'}`}
         >
             <FolderIcon className={`h-8 w-8 shrink-0 ${count ? 'text-brass-500' : 'text-gray-300 dark:text-gray-600'}`} />
@@ -571,7 +591,6 @@ const PastaManager = () => {
                 // A guia DCTFWeb traz a competência no nome; ela prevalece.
                 const ano = result.ano || target.year;
                 const mes = result.mes || target.month;
-                const extension = (file.name.match(/\.[^.]+$/)?.[0] || '.pdf').toLowerCase();
                 return {
                     file,
                     typeId: String(result.tipo_documento),
@@ -579,8 +598,9 @@ const PastaManager = () => {
                     ano,
                     mes,
                     typeName: result.tipo_nome,
-                    // Ex.: "Guia FGTS - 11-2026.pdf"
-                    storedName: `${result.tipo_nome} - ${mes}-${ano}${extension}`,
+                    storedName: standardFileName(
+                        { nome: result.tipo_nome, folder_key: result.folder_key }, ano, mes, file.name,
+                    ) || undefined,
                 };
             });
             const outcome = await uploadItems(items);
@@ -632,6 +652,7 @@ const PastaManager = () => {
             file,
             typeId: String(selectedUploadType.id),
             folderKey: selectedUploadType.folder_key,
+            storedName: standardFileName(selectedUploadType, pendingTarget.year, pendingTarget.month, file.name) || undefined,
             ano: pendingTarget.year,
             mes: pendingTarget.month,
         })));
@@ -823,10 +844,14 @@ const PastaManager = () => {
         ...(year ? [{ label: year === UNDATED ? 'Sem período' : year, onClick: () => openLocation({ group, year }) }] : []),
         ...(month ? [{ label: MONTH_LABELS[Number(month) - 1], onClick: () => openLocation({ group, year, month }) }] : []),
     ];
-    const otherYearOptions = useMemo(() => {
-        const current = new Date().getFullYear();
-        return Array.from({ length: 12 }, (_, index) => String(current + 1 - index)).filter(value => !yearsOfGroup.includes(value));
-    }, [yearsOfGroup]);
+    // Cards de ano: os mesmos anos que a lista "Abrir outro ano" oferecia
+    // (próximo ano até 10 anos atrás) mais qualquer ano que tenha arquivos.
+    const currentYear = String(new Date().getFullYear());
+    const yearCards = useMemo(() => {
+        const current = Number(currentYear);
+        const years = new Set([...yearsOfGroup, ...Array.from({ length: 12 }, (_, index) => String(current + 1 - index))]);
+        return [...years].sort((left, right) => Number(right) - Number(left));
+    }, [currentYear, yearsOfGroup]);
 
     // --- RENDERIZAÇÃO DO COMPONENTE ---
     return (
@@ -1036,12 +1061,13 @@ const PastaManager = () => {
                                 {level === 'years' && (
                                     <>
                                         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                                            {yearsOfGroup.map(value => (
+                                            {yearCards.map(value => (
                                                 <ExplorerTile
                                                     key={value}
                                                     title={value}
                                                     count={countForYear(value)}
-                                                    note={value === workPeriod.year ? 'Mês de trabalho' : undefined}
+                                                    highlight={value === currentYear}
+                                                    note={value === currentYear ? 'Ano atual' : undefined}
                                                     onClick={() => openLocation({ group, year: value })}
                                                 />
                                             ))}
@@ -1049,15 +1075,6 @@ const PastaManager = () => {
                                                 <ExplorerTile title="Sem período" subtitle={`${undatedFiles.length} arquivo(s) sem mês/ano`} count={undatedFiles.length} onClick={() => openLocation({ group, year: UNDATED })} />
                                             )}
                                         </div>
-                                        {otherYearOptions.length > 0 && (
-                                            <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-                                                Abrir outro ano:
-                                                <select value="" onChange={event => event.target.value && openLocation({ group, year: event.target.value })} className="rounded-md border border-gray-200 bg-white px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-950">
-                                                    <option value="">Escolha…</option>
-                                                    {otherYearOptions.map(value => <option key={value} value={value}>{value}</option>)}
-                                                </select>
-                                            </label>
-                                        )}
                                     </>
                                 )}
 
@@ -1192,6 +1209,14 @@ const PastaManager = () => {
                                         ? `Documentos do tipo "Outro" não substituem nenhum arquivo${selectedUploadType ? ` e ficam em ${pastaConfig[selectedUploadType.folder_key]?.label}` : ''}; no aplicativo aparecem com o nome do arquivo.`
                                         : 'O aplicativo usará esta classificação; o nome do arquivo não será usado para descobrir o tipo.'}
                                 </p>
+                                {selectedUploadType && pendingUploadFiles.length > 0 && (() => {
+                                    const newName = standardFileName(selectedUploadType, pendingTarget?.year, pendingTarget?.month, pendingUploadFiles[0].name);
+                                    return newName ? (
+                                        <div className="rounded-md border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800/60 dark:text-gray-200">
+                                            Será salvo como <strong className="break-all">{newName}</strong>
+                                        </div>
+                                    ) : null;
+                                })()}
                                 {replacementDocument && (
                                     <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/30 dark:text-amber-200">
                                         Já existe um documento deste tipo. Ao confirmar, <strong>{replacementDocument.nome_arquivo}</strong> será substituído pela nova versão.
