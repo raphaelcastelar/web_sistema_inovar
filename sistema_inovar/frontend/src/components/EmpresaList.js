@@ -14,6 +14,7 @@ import {
     XMarkIcon,
 } from '@heroicons/react/24/outline';
 import EmpresaTable from './EmpresaTable';
+import { jwtDecode } from 'jwt-decode';
 
 const EMPRESA_LIST_STATE_KEY = 'empresaListState';
 const EMPRESA_FILTERS_KEY = 'empresaListFilters';
@@ -94,6 +95,41 @@ function SummaryCard({ label, value, tone, active, onClick, hint }) {
     );
 }
 
+// Última permissão conhecida do usuário logado: permite desenhar o cabeçalho já no
+// estado certo enquanto /api/current-user/ confirma (evita o botão "pular" na tela).
+const ADMIN_CACHE_PREFIX = 'empresas.isAdmin.';
+
+const getAdminCacheKey = () => {
+    try {
+        const tokens = JSON.parse(localStorage.getItem('authTokens') || 'null');
+        const userId = tokens?.access ? jwtDecode(tokens.access)?.user_id : null;
+        return userId ? `${ADMIN_CACHE_PREFIX}${userId}` : null;
+    } catch {
+        return null;
+    }
+};
+
+const readCachedAdmin = () => {
+    const key = getAdminCacheKey();
+    if (!key) return null;
+    try {
+        const value = localStorage.getItem(key);
+        return value === null ? null : value === 'true';
+    } catch {
+        return null;
+    }
+};
+
+const writeCachedAdmin = (value) => {
+    const key = getAdminCacheKey();
+    if (!key) return;
+    try {
+        localStorage.setItem(key, String(Boolean(value)));
+    } catch {
+        // Sem armazenamento local, a permissão vale só para esta visita.
+    }
+};
+
 const EmpresaList = () => {
     const savedListStateRef = useRef(getSavedListState());
     const skipInitialVisibleResetRef = useRef(Boolean(savedListStateRef.current));
@@ -108,7 +144,7 @@ const EmpresaList = () => {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState('');
-    const [isAdmin, setIsAdmin] = useState(null);
+    const [isAdmin, setIsAdmin] = useState(readCachedAdmin);
     const [tags, setTags] = useState([]);
     const [selectedTagIds, setSelectedTagIds] = useState(Array.isArray(initialState.selectedTagIds) ? initialState.selectedTagIds : []);
     const [showTagPanel, setShowTagPanel] = useState((initialState.selectedTagIds || []).length > 0);
@@ -136,10 +172,13 @@ const EmpresaList = () => {
         const fetchUser = async () => {
             try {
                 const response = await axiosInstance.get('/api/current-user/');
-                setIsAdmin(response.data.is_staff || response.data.is_superuser);
+                const admin = Boolean(response.data.is_staff || response.data.is_superuser);
+                setIsAdmin(admin);
+                writeCachedAdmin(admin);
             } catch (err) {
                 console.error('Erro ao verificar permissões:', err.response?.data || err.message);
-                setIsAdmin(false);
+                // Mantém a última permissão conhecida; sem ela, esconde as ações de administrador.
+                setIsAdmin((current) => (current === null ? false : current));
             }
         };
 
@@ -412,6 +451,13 @@ const EmpresaList = () => {
                             <PlusIcon className="h-4 w-4" />
                             Nova Empresa
                         </Link>
+                    )}
+                    {isAdmin === null && (
+                        // Reserva o lugar do botão enquanto a permissão é verificada.
+                        <span aria-hidden="true" className="invisible inline-flex h-10 items-center gap-2 px-4 text-sm font-semibold">
+                            <PlusIcon className="h-4 w-4" />
+                            Nova Empresa
+                        </span>
                     )}
                 </div>
             </div>
