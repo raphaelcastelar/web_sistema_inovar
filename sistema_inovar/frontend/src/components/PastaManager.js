@@ -207,28 +207,13 @@ const FileRow = ({ file, selected, onToggle, onRename, onDelete, busy, showLocat
     </li>
 );
 
-// Pasta clicável do explorador; quando recebe onDropFiles, aceita arquivos
-// arrastados direto sobre ela (por exemplo, soltar a guia em cima do mês).
-const ExplorerTile = ({ title, subtitle, count, onClick, highlight, note, onDropFiles }) => {
-    const [dragOver, setDragOver] = useState(false);
-    const dropHandlers = onDropFiles ? {
-        onDragOver: event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDragOver(true); },
-        onDragLeave: () => setDragOver(false),
-        onDrop: event => {
-            event.preventDefault();
-            setDragOver(false);
-            const files = Array.from(event.dataTransfer?.files || []);
-            if (files.length) onDropFiles(files);
-        },
-    } : {};
+// Pasta clicável do explorador (só navega; o envio é feito dentro da pasta).
+const ExplorerTile = ({ title, subtitle, count, onClick, highlight, note }) => {
     return (
         <button
             type="button"
             onClick={onClick}
-            {...dropHandlers}
-            className={`group flex min-h-[4.5rem] w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${dragOver
-                ? 'border-brass-500 bg-brass-50 ring-2 ring-brass-500/30 dark:bg-brass-900/30'
-                : highlight
+            className={`group flex min-h-[4.5rem] w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${highlight
                     ? 'border-brass-500/60 bg-white hover:border-brass-500 dark:bg-gray-900'
                     : 'border-gray-200 bg-white hover:border-brass-500 dark:border-gray-700 dark:bg-gray-900'}`}
         >
@@ -236,9 +221,9 @@ const ExplorerTile = ({ title, subtitle, count, onClick, highlight, note, onDrop
             <span className="min-w-0 flex-1">
                 <span className="block break-words text-sm font-semibold text-gray-900 dark:text-white">{title}</span>
                 <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-                    {dragOver ? 'Solte para enviar aqui' : (subtitle ?? `${count || 0} arquivo(s)`)}
+                    {subtitle ?? `${count || 0} arquivo(s)`}
                 </span>
-                {note && !dragOver && <span className="mt-1 inline-block rounded-full bg-brass-50 px-2 py-0.5 text-[11px] font-semibold text-brass-700 dark:bg-brass-900/40 dark:text-brass-300">{note}</span>}
+                {note && <span className="mt-1 inline-block rounded-full bg-brass-50 px-2 py-0.5 text-[11px] font-semibold text-brass-700 dark:bg-brass-900/40 dark:text-brass-300">{note}</span>}
             </span>
             <ChevronRightIcon className="h-4 w-4 shrink-0 text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-brass-500 dark:text-gray-600" />
         </button>
@@ -466,7 +451,6 @@ const PastaManager = () => {
         setActiveCompanyIndex(0);
     }, [companyResults.length, companySearch]);
 
-    // Troca de empresa mantendo a mesma pasta aberta (ex.: Pessoal › 11/2026).
     const handleCompanyChange = empresa => {
         setShowCompanySwitcher(false);
         setCompanySearch('');
@@ -478,7 +462,7 @@ const PastaManager = () => {
         setEmpresaCnpj(empresa.cnpj || '');
         setEmpresaEmail('');
         setEmpresaTelefone('');
-        navigate({ pathname: `/empresas/${empresa.id}/pastas`, search: searchParams.toString() ? `?${searchParams.toString()}` : '' });
+        navigate(`/empresas/${empresa.id}/pastas`);
     };
 
     const handleCompanySearchKeyDown = event => {
@@ -597,9 +581,7 @@ const PastaManager = () => {
                     return acc;
                 }, {});
                 const summary = Object.entries(byType).map(([name, count]) => `${name} (${count})`).join(', ');
-                const elsewhere = outcome.sent.filter(item => item.ano !== target.year || item.mes !== target.month)
-                    .map(item => `${item.file.name} é de ${item.mes}/${item.ano} e foi salvo nesse mês.`);
-                setUploadNotice([`Reconhecidos e enviados para ${describeTarget(target)}: ${summary}.`, ...elsewhere].join('\n'));
+                setUploadNotice(`Reconhecidos e enviados: ${summary}.`);
             }
         }
         if (unrecognized.length) openDocumentTypeModal(unrecognized, target, reasons);
@@ -616,15 +598,14 @@ const PastaManager = () => {
                 setError('A configuração da pasta Outros não está disponível. Atualize a página e tente novamente.');
                 return;
             }
-            const outcome = await uploadItems(files.map(file => ({ file, typeId: String(internalOtherType.id), folderKey: 'outros' })));
-            if (outcome?.sent.length) setUploadNotice(`${outcome.sent.length} arquivo(s) enviado(s) para Outros.`);
+            await uploadItems([{ file: files[0], typeId: String(internalOtherType.id), folderKey: 'outros' }]);
             return;
         }
         if (target.group === 'Pessoal' && target.level === 'month') {
             await uploadPersonnelFiles(files, target);
             return;
         }
-        openDocumentTypeModal(files, target);
+        openDocumentTypeModal([files[0]], target);
     }, [documentTypes, uploadItems, uploadPersonnelFiles]);
 
     const resetDocumentTypeModal = () => {
@@ -646,9 +627,6 @@ const PastaManager = () => {
             mes: pendingTarget.month,
         })));
         if (!outcome) return;
-        if (outcome.sent.length) {
-            setUploadNotice(`${outcome.sent.length} arquivo(s) enviado(s) para ${describeTarget(pendingTarget)} como ${selectedUploadType.nome}.`);
-        }
         if (!outcome.failed.length) {
             resetDocumentTypeModal();
         } else {
@@ -665,7 +643,8 @@ const PastaManager = () => {
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
         onDrop: files => handleIncomingFiles(files, currentTarget),
         noKeyboard: true,
-        multiple: true,
+        // Como antes: só as pastas de Pessoal recebem vários arquivos de uma vez.
+        multiple: currentTarget?.group === 'Pessoal' && currentTarget?.level === 'month',
         disabled: !currentTarget || uploading,
     });
 
@@ -693,8 +672,8 @@ const PastaManager = () => {
                 failures.push(`• ${pastaConfig[tipo].label}: ${err.response?.data?.error || describeUploadError(err)}`);
             }
         }
-        if (messages.length) setUploadNotice(`Sincronização de ${group} concluída.\n${messages.join('\n')}`);
-        if (failures.length) setError(`Não foi possível sincronizar:\n${failures.join('\n')}`);
+        if (messages.length) alert(messages.join('\n'));
+        if (failures.length) alert(`Falha ao sincronizar a pasta.\n${failures.join('\n')}`);
         fetchData();
         setIsSyncing(false);
     };
@@ -1076,7 +1055,7 @@ const PastaManager = () => {
                                 {level === 'year' && (
                                     <>
                                         <div>
-                                            <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Abra um mês, ou arraste arquivos direto sobre ele para enviar.</p>
+                                            <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Abra um mês para ver e enviar arquivos.</p>
                                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                                                 {MONTH_LABELS.map((label, index) => {
                                                     const value = padMonth(index + 1);
@@ -1089,7 +1068,6 @@ const PastaManager = () => {
                                                             highlight={isWorkMonth}
                                                             note={isWorkMonth ? 'Mês de trabalho' : undefined}
                                                             onClick={() => openLocation({ group, year, month: value })}
-                                                            onDropFiles={files => handleIncomingFiles(files, { group, level: 'month', year, month: value })}
                                                         />
                                                     );
                                                 })}
@@ -1114,7 +1092,7 @@ const PastaManager = () => {
                                             <p className="mt-1 text-xs">
                                                 {currentTarget.group === 'Pessoal' && currentTarget.level === 'month'
                                                     ? 'Vários arquivos de uma vez. Folha (CutePDF), FGTS e guia DCTFWeb (INSS) são reconhecidos automaticamente.'
-                                                    : 'Vários arquivos de uma vez; o tipo é perguntado antes de salvar.'}
+                                                    : 'Um arquivo por vez; o tipo é perguntado antes de salvar.'}
                                             </p>
                                         </div>
                                     </div>
