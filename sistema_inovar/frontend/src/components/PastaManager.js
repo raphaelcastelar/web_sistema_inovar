@@ -245,17 +245,24 @@ const PastaManager = () => {
     }, [companySearch, empresasDisponiveis, empresaId]);
 
     const uploadDocumentTypes = useMemo(
-        () => documentTypes.filter(type => type.folder_key === pendingUploadFolder),
+        // O tipo "Outro" (ilimitado) fica sempre no fim da lista.
+        () => documentTypes
+            .filter(type => type.folder_key === pendingUploadFolder)
+            .sort((left, right) => Number(Boolean(left.ilimitado)) - Number(Boolean(right.ilimitado))),
         [documentTypes, pendingUploadFolder],
     );
+    const selectedTypeIsUnlimited = useMemo(
+        () => Boolean(documentTypes.find(type => String(type.id) === String(selectedDocumentType))?.ilimitado),
+        [documentTypes, selectedDocumentType],
+    );
     const replacementDocument = useMemo(
-        () => pendingUploadFolder === 'fiscal_xml'
+        () => pendingUploadFolder === 'fiscal_xml' || selectedTypeIsUnlimited
             ? undefined
             : (arquivos[pendingUploadFolder] || []).find(
                 file => file.status === 'disponivel'
                     && String(file.tipo_documento) === String(selectedDocumentType),
             ),
-        [arquivos, pendingUploadFolder, selectedDocumentType],
+        [arquivos, pendingUploadFolder, selectedDocumentType, selectedTypeIsUnlimited],
     );
 
     // --- LÓGICA DE DADOS E API ---
@@ -827,7 +834,11 @@ const PastaManager = () => {
                                         {uploadDocumentTypes.map(type => <option key={type.id} value={type.id}>{type.nome}</option>)}
                                     </select>
                                 </div>
-                                <p className="text-xs text-gray-500 dark:text-gray-400">O aplicativo usará esta classificação; o nome do arquivo não será usado para descobrir o tipo.</p>
+                                <p className="text-xs text-gray-500 dark:text-gray-400">
+                                    {selectedTypeIsUnlimited
+                                        ? 'Documentos do tipo "Outro" não substituem nenhum arquivo e aparecem no aplicativo com o nome do arquivo nesta pasta.'
+                                        : 'O aplicativo usará esta classificação; o nome do arquivo não será usado para descobrir o tipo.'}
+                                </p>
                                 {replacementDocument && (
                                     <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/30 dark:text-amber-200">
                                         Já existe um documento deste tipo. Ao confirmar, <strong>{replacementDocument.nome_arquivo}</strong> será substituído pela nova versão.

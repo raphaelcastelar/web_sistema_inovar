@@ -5,6 +5,7 @@ from .utils import format_cnpj, is_valid_cnpj, normalizar_nome_empresa
 from .page_catalog import NAVBAR_SECTIONS
 from .company_storage import rename_company_folder
 from .document_storage import rename_document_file
+from .document_catalog import is_free_document_type
 from django.db import transaction
 from django.utils import timezone
 import re
@@ -645,8 +646,12 @@ class DocumentoEmpresaSerializer(serializers.ModelSerializer):
             validated_data['visivel_no_app'] = True
         # Cada arquivo XML representa um documento fiscal independente. Mesmo
         # quando empresa, tipo e competencia coincidem, o novo upload deve ser
-        # acrescentado ao mes em vez de substituir o XML anterior.
-        if validated_data.get('folder_key') in ('outros', 'fiscal_xml'):
+        # acrescentado ao mes em vez de substituir o XML anterior. O tipo
+        # "Outro" de cada pasta segue a mesma regra: quantidade ilimitada.
+        if (
+            validated_data.get('folder_key') in ('outros', 'fiscal_xml')
+            or (document_type and is_free_document_type(document_type.codigo))
+        ):
             return super().create(validated_data)
 
         current_documents = list(DocumentoEmpresa.objects.filter(

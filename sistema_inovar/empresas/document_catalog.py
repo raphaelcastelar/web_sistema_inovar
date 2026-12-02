@@ -2,6 +2,8 @@ import re
 
 import unidecode
 
+from .folder_structure import FOLDER_DEFINITIONS
+
 
 DOCUMENT_TYPE_CATALOG = (
     ('cartao_cnpj', 'Cartão CNPJ', 'constitutivo', 'constitutivos_inscricoes', 'sem_periodo'),
@@ -9,25 +11,65 @@ DOCUMENT_TYPE_CATALOG = (
     ('inscricao_estadual', 'Inscrição estadual', 'constitutivo', 'constitutivos_inscricoes', 'sem_periodo'),
     ('inscricao_municipal', 'Inscrição municipal', 'constitutivo', 'constitutivos_inscricoes', 'sem_periodo'),
     ('ultima_alteracao', 'Última alteração contratual', 'constitutivo', 'constitutivos_societario', 'eventual'),
-    ('documento_constitutivo', 'Outro documento constitutivo', 'constitutivo', 'constitutivos_outros', 'eventual'),
     ('folha_pagamento', 'Folha de pagamento', 'pessoal', 'pessoal_folha_pagamento', 'mensal'),
     ('guia_fgts', 'Guia FGTS', 'pessoal', 'pessoal_guias', 'mensal'),
     ('guia_inss', 'Guia INSS', 'pessoal', 'pessoal_guias', 'mensal'),
     ('recibo_dctfweb', 'Recibo DCTFWeb', 'pessoal', 'pessoal_relatorios', 'mensal'),
     ('declaracao_dctfweb', 'Declaração DCTFWeb', 'pessoal', 'pessoal_relatorios', 'mensal'),
-    ('documento_pessoal', 'Outro documento pessoal', 'pessoal', 'pessoal_relatorios', 'mensal'),
     ('das_simples', 'DAS - Simples Nacional', 'fiscal', 'fiscal_guias', 'mensal'),
     ('extrato_simples', 'Extrato do Simples Nacional', 'fiscal', 'fiscal_extratos', 'mensal'),
     ('recibo_simples', 'Declaração/recibo do Simples Nacional', 'fiscal', 'fiscal_extratos', 'mensal'),
     ('guia_parcelamento_simples', 'Guia de parcelamento do Simples', 'fiscal', 'fiscal_guias', 'mensal'),
     ('situacao_fiscal', 'Relatório de Situação Fiscal', 'fiscal', 'fiscal_extratos', 'eventual'),
     ('xml_fiscal', 'Arquivo fiscal XML', 'fiscal', 'fiscal_xml', 'mensal'),
-    ('documento_fiscal', 'Outro documento fiscal', 'fiscal', 'fiscal_declaracoes', 'anual'),
     ('balanco_anual', 'Balanço anual', 'contabil', 'contabil_balanco_anual', 'anual'),
-    ('documento_contabil', 'Documento contábil', 'contabil', 'contabil_documentos', 'mensal'),
     ('honorario', 'Honorário contábil', 'financeiro', 'financeiro_honorarios_mensais', 'mensal'),
-    ('outro', 'Outro documento', 'outros', 'outros', 'eventual'),
+    ('outro', 'Outro', 'outros', 'outros', 'eventual'),
 )
+
+
+# Tipo "Outro" presente em todas as pastas. Diferente dos demais tipos, ele
+# não substitui o documento anterior: cada arquivo é independente e aparece no
+# aplicativo com o próprio nome (inclusive depois de renomeado na pasta).
+FREE_DOCUMENT_TYPE_NAME = 'Outro'
+_FOLDER_PREFIX_CATEGORY = (
+    ('constitutivos_', 'constitutivo'),
+    ('pessoal_', 'pessoal'),
+    ('fiscal_', 'fiscal'),
+    ('contabil_', 'contabil'),
+    ('financeiro_', 'financeiro'),
+)
+_FOLDER_PERIOD_PERIODICITY = {'monthly': 'mensal', 'annual': 'anual', 'none': 'eventual'}
+
+
+def free_document_type_code(folder_key):
+    """Código do tipo "Outro" da pasta; a pasta Outros mantém o código legado."""
+    return 'outro' if folder_key == 'outros' else f'outro_{folder_key}'
+
+
+def is_free_document_type(code):
+    code = str(code or '')
+    return code == 'outro' or code.startswith('outro_')
+
+
+def free_document_type_catalog():
+    """Um tipo "Outro" por pasta, no mesmo formato de DOCUMENT_TYPE_CATALOG."""
+    catalog = []
+    for folder_key, definition in FOLDER_DEFINITIONS.items():
+        if folder_key == 'outros':
+            continue
+        category = next(
+            (value for prefix, value in _FOLDER_PREFIX_CATEGORY if folder_key.startswith(prefix)),
+            'outros',
+        )
+        catalog.append((
+            free_document_type_code(folder_key),
+            FREE_DOCUMENT_TYPE_NAME,
+            category,
+            folder_key,
+            _FOLDER_PERIOD_PERIODICITY[definition['period']],
+        ))
+    return tuple(catalog)
 
 
 def normalize_document_name(value):
@@ -59,15 +101,15 @@ def infer_document_type_code(folder_key, filename):
             return 'inscricao_municipal'
         if 'CNPJ' in name or 'CARTAO' in name:
             return 'cartao_cnpj'
-        return 'documento_constitutivo'
+        return free_document_type_code(folder_key)
     if folder_key == 'constitutivos_societario':
         if 'ALTERACAO' in name:
             return 'ultima_alteracao'
         if 'CONTRATO' in name or 'ESTATUTO' in name:
             return 'contrato_social'
-        return 'documento_constitutivo'
+        return free_document_type_code(folder_key)
     if str(folder_key).startswith('constitutivos_'):
-        return 'documento_constitutivo'
+        return free_document_type_code(folder_key)
     if folder_key == 'pessoal_folha_pagamento':
         return 'folha_pagamento'
     if folder_key == 'pessoal_guias':
@@ -75,19 +117,19 @@ def infer_document_type_code(folder_key, filename):
             return 'guia_fgts'
         if 'INSS' in name or 'DCTF' in name or 'DARF' in name:
             return 'guia_inss'
-        return 'documento_pessoal'
+        return free_document_type_code(folder_key)
     if folder_key == 'pessoal_relatorios':
-        return 'documento_pessoal'
+        return free_document_type_code(folder_key)
     if folder_key == 'fiscal_xml':
         return 'xml_fiscal'
     if folder_key == 'fiscal_extratos':
-        return 'documento_fiscal'
+        return free_document_type_code(folder_key)
     if folder_key in ('fiscal_guias', 'fiscal_declaracoes'):
-        return 'documento_fiscal'
+        return free_document_type_code(folder_key)
     if folder_key == 'contabil_balanco_anual':
         return 'balanco_anual'
     if str(folder_key).startswith('contabil_'):
-        return 'documento_contabil'
+        return free_document_type_code(folder_key)
     if folder_key == 'financeiro_honorarios_mensais':
         return 'honorario'
     return 'outro'

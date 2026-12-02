@@ -10,6 +10,7 @@ from django.test import override_settings
 from rest_framework.test import APITestCase
 
 from .document_storage import save_generated_das
+from .folder_structure import FOLDER_DEFINITIONS
 from .models import (
     DocumentoEmpresa,
     Empresa,
@@ -219,6 +220,80 @@ class MobileApiTests(APITestCase):
             {'CERTIDAO_NEGATIVA.pdf', 'COMPROVANTE_BANCARIO.pdf'},
         )
         self.assertEqual({item['tipo_codigo'] for item in items}, {None})
+
+    def test_free_other_type_in_folder_is_unlimited_and_uses_current_filename(self):
+        free_type = TipoDocumento.objects.get(codigo='outro_constitutivos_societario')
+        self.assertEqual(free_type.nome, 'Outro')
+        self.client.force_authenticate(self.internal_user)
+        uploaded_ids = []
+        for filename in ('ATA_ASSEMBLEIA.pdf', 'PROCURACAO.pdf'):
+            response = self.client.post('/api/documentos-empresa/', {
+                'empresa': self.company.pk,
+                'folder_key': 'constitutivos_societario',
+                'tipo_documento': free_type.pk,
+                'nome_arquivo': filename,
+                'caminho_arquivo': SimpleUploadedFile(
+                    filename, b'%PDF-1.4\nteste', content_type='application/pdf',
+                ),
+            }, format='multipart')
+            self.assertEqual(response.status_code, 201, response.data)
+            uploaded_ids.append(response.data['id'])
+
+        documents = DocumentoEmpresa.objects.filter(pk__in=uploaded_ids)
+        self.assertEqual(set(documents.values_list('status', flat=True)), {'disponivel'})
+
+        renamed = self.client.patch(
+            f'/api/documentos-empresa/{uploaded_ids[1]}/renomear/',
+            {'nome_arquivo': 'PROCURACAO_SOCIO.pdf'}, format='json',
+        )
+        self.assertEqual(renamed.status_code, 200, renamed.data)
+        expected_names = {'ATA_ASSEMBLEIA.pdf', 'PROCURACAO_SOCIO.pdf'}
+
+        self.authenticate_client()
+        response = self.client.get('/api/mobile/documentos-constitutivos/')
+        self.assertEqual(response.status_code, 200)
+        items = [item for item in response.json() if item['id'] in uploaded_ids]
+        self.assertEqual({item['tipo_documento'] for item in items}, expected_names)
+        self.assertEqual({item['tipo_codigo'] for item in items}, {None})
+        self.assertEqual({item['arquivo_avulso'] for item in items}, {True})
+        self.assertEqual({item['categoria'] for item in items}, {'constitutivo'})
+        outros_ids = {item['id'] for item in self.client.get('/api/mobile/outros/').json()}
+        self.assertFalse(outros_ids & set(uploaded_ids))
+
+    def test_free_other_type_without_app_area_goes_to_outros(self):
+        free_type = TipoDocumento.objects.get(codigo='outro_fiscal_extratos')
+        self.client.force_authenticate(self.internal_user)
+        response = self.client.post('/api/documentos-empresa/', {
+            'empresa': self.company.pk,
+            'folder_key': 'fiscal_extratos',
+            'tipo_documento': free_type.pk,
+            'nome_arquivo': 'CERTIDAO_FEDERAL.pdf',
+            'ano': '2026',
+            'mes': '10',
+            'caminho_arquivo': SimpleUploadedFile(
+                'CERTIDAO_FEDERAL.pdf', b'%PDF-1.4\nteste', content_type='application/pdf',
+            ),
+        }, format='multipart')
+        self.assertEqual(response.status_code, 201, response.data)
+
+        self.authenticate_client()
+        items = [
+            item for item in self.client.get('/api/mobile/outros/').json()
+            if item['id'] == response.data['id']
+        ]
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]['tipo_documento'], 'CERTIDAO_FEDERAL.pdf')
+        self.assertEqual(items[0]['categoria'], 'outros')
+
+    def test_only_one_generic_other_type_per_folder(self):
+        self.assertFalse(TipoDocumento.objects.filter(codigo__in=(
+            'documento_constitutivo', 'documento_pessoal', 'documento_fiscal', 'documento_contabil',
+        )).exists())
+        generic = TipoDocumento.objects.filter(ativo=True, nome__istartswith='outro')
+        self.assertEqual(set(generic.values_list('nome', flat=True)), {'Outro'})
+        folders = list(generic.values_list('folder_key', flat=True))
+        self.assertEqual(len(folders), len(set(folders)))
+        self.assertEqual(set(folders), set(FOLDER_DEFINITIONS))
 
     @patch('empresas.mobile_api.consultar_parcelas_parcsn_serpro')
     def test_client_consults_available_simples_installments(self, consult):

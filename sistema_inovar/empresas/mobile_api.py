@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django.core.cache import cache
 from django.db import transaction
+from django.db.models import Q
 from django.http import FileResponse
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -14,6 +15,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from .document_catalog import is_free_document_type
 from .document_storage import find_reusable_document, save_generated_das, save_generated_fiscal_document
 from .models import (
     DocumentoEmpresa,
@@ -71,14 +73,19 @@ def _document_url(request, document):
 
 
 def _serialize_document(request, document):
-    is_untyped_other = document.folder_key == 'outros'
+    is_untyped_other = (
+        document.folder_key == 'outros'
+        or is_free_document_type(document.tipo_documento.codigo)
+    )
     return {
         'id': document.pk,
-        # A pasta Outros é um arquivo livre: cada item é identificado pelo
-        # próprio nome, sem expor a classificação interna usada pelo banco.
+        # A pasta Outros e o tipo "Outro" de cada pasta são arquivos livres:
+        # cada item é identificado pelo próprio nome (o nome atual na pasta,
+        # inclusive após renomear), sem expor a classificação interna.
         'tipo_documento': document.nome_arquivo if is_untyped_other else document.tipo_documento.nome,
         'tipo_codigo': None if is_untyped_other else document.tipo_documento.codigo,
-        'categoria': document.tipo_documento.categoria,
+        'arquivo_avulso': is_untyped_other,
+        'categoria': _app_category(document),
         'nome_arquivo': document.nome_arquivo,
         'caminho_arquivo': _document_url(request, document),
         'ano': document.ano,
@@ -89,6 +96,20 @@ def _serialize_document(request, document):
         'status': document.status,
         'criado_em': document.criado_em,
     }
+
+
+# Pastas sem área própria no aplicativo. O tipo "Outro" delas aparece na área
+# Outros; os demais tipos dessas pastas continuam com as regras atuais.
+FOLDERS_WITHOUT_APP_AREA = ('fiscal_', 'contabil_', 'financeiro_')
+
+
+def _app_category(document):
+    if (
+        is_free_document_type(document.tipo_documento.codigo)
+        and document.folder_key.startswith(FOLDERS_WITHOUT_APP_AREA)
+    ):
+        return 'outros'
+    return document.tipo_documento.categoria
 
 
 DOCUMENT_FOLDERS = {
@@ -111,8 +132,17 @@ class MobileDocumentsView(MobileAPIView):
         )
         if folders == ('constitutivos_',):
             query = query.filter(folder_key__startswith='constitutivos_')
+        elif self.source == 'outros':
+            # Pasta Outros + tipo "Outro" das pastas sem área no aplicativo.
+            folders_without_area = Q()
+            for prefix in FOLDERS_WITHOUT_APP_AREA:
+                folders_without_area |= Q(folder_key__startswith=prefix)
+            free_without_area = Q(tipo_documento__codigo__startswith='outro_') & folders_without_area
+            query = query.filter(Q(folder_key__in=folders) | free_without_area)
         else:
             query = query.filter(folder_key__in=folders)
+        if self.source == 'xml':
+            query = query.exclude(tipo_documento__codigo__startswith='outro_')
         if self.source == 'simples-nacional':
             query = query.filter(tipo_documento__codigo__in=(
                 'das_simples', 'extrato_simples', 'recibo_simples', 'guia_parcelamento_simples',
