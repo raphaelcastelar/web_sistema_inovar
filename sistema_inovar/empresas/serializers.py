@@ -575,6 +575,29 @@ class OutrosSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+FOLDER_GROUP_LABELS = {
+    'CONSTITUTIVOS': 'Constitutivos',
+    'PESSOAL': 'Pessoal',
+    'FISCAL': 'Fiscal',
+    'CONTABIL': 'Contábil',
+    'FINANCEIRO': 'Financeiro',
+    'OUTROS': 'Outros',
+}
+
+
+def folder_location_label(folder_key, ano=None, mes=None):
+    """Descreve a pasta como o usuário a vê, por exemplo "Pessoal › Guias (11/2026)"."""
+    definition = FOLDER_DEFINITIONS.get(folder_key) or {}
+    parts = definition.get('parts') or (folder_key,)
+    group = FOLDER_GROUP_LABELS.get(parts[0], str(parts[0]).title())
+    label = group if len(parts) == 1 else f"{group} › {definition.get('label', parts[-1])}"
+    if ano and mes:
+        label += f' ({mes}/{ano})'
+    elif ano:
+        label += f' ({ano})'
+    return label
+
+
 class DocumentoEmpresaSerializer(serializers.ModelSerializer):
     tipo_documento = serializers.PrimaryKeyRelatedField(
         queryset=TipoDocumento.objects.filter(ativo=True), required=False,
@@ -592,6 +615,10 @@ class DocumentoEmpresaSerializer(serializers.ModelSerializer):
             'gerado_em', 'metadados', 'criado_em',
         ]
         read_only_fields = ['criado_em']
+        # A restrição única do banco continua valendo; a checagem fica em
+        # validate() para comparar já com pasta e período normalizados e para
+        # explicar em português o que aconteceu.
+        validators = []
 
     def validate(self, attrs):
         document_type = attrs.get('tipo_documento', getattr(self.instance, 'tipo_documento', None))
@@ -626,7 +653,32 @@ class DocumentoEmpresaSerializer(serializers.ModelSerializer):
             attrs['competencia'] = attrs['ano']
         else:
             attrs['competencia'] = ''
+        self._reject_duplicate_name(attrs)
         return attrs
+
+    def _reject_duplicate_name(self, attrs):
+        instance = self.instance
+        company = attrs.get('empresa', getattr(instance, 'empresa', None))
+        name = attrs.get('nome_arquivo', getattr(instance, 'nome_arquivo', None))
+        if not company or not name:
+            return
+        duplicates = DocumentoEmpresa.objects.filter(
+            empresa=company,
+            folder_key=attrs.get('folder_key'),
+            nome_arquivo=name,
+            ano=attrs.get('ano'),
+            mes=attrs.get('mes'),
+        )
+        if instance is not None:
+            duplicates = duplicates.exclude(pk=instance.pk)
+        if duplicates.exists():
+            location = folder_location_label(attrs.get('folder_key'), attrs.get('ano'), attrs.get('mes'))
+            raise serializers.ValidationError(
+                f'Já existe um arquivo chamado "{name}" em {location}. Nada foi alterado. '
+                'Se for o mesmo documento, ele já está salvo; se for outro, '
+                'renomeie o arquivo antes de enviar.',
+                code='arquivo_duplicado',
+            )
 
     def create(self, validated_data):
         # Em multipart, o DRF interpreta um checkbox ausente como False. A tela
