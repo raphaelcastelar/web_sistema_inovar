@@ -585,11 +585,9 @@ const PastaManager = () => {
                 file,
                 typeId: String(result.tipo_documento),
                 folderKey: result.folder_key,
-                // O arquivo fica sempre no mês em que foi colocado.
-                ano: target.year,
-                mes: target.month,
-                nameYear: result.ano,
-                nameMonth: result.mes,
+                // A guia DCTFWeb traz a competência no nome; ela prevalece.
+                ano: result.ano || target.year,
+                mes: result.mes || target.month,
                 typeName: result.tipo_nome,
             }));
             const outcome = await uploadItems(items);
@@ -599,11 +597,9 @@ const PastaManager = () => {
                     return acc;
                 }, {});
                 const summary = Object.entries(byType).map(([name, count]) => `${name} (${count})`).join(', ');
-                const mismatched = outcome.sent
-                    .filter(item => item.nameYear && item.nameMonth
-                        && (item.nameYear !== target.year || item.nameMonth !== target.month))
-                    .map(item => `Atenção: o nome de ${item.file.name} indica a competência ${item.nameMonth}/${item.nameYear}, mas ele foi salvo em ${describeTarget(target)}, onde você colocou. Se estiver no mês errado, exclua e envie no mês certo.`);
-                setUploadNotice([`Reconhecidos e enviados para ${describeTarget(target)}: ${summary}.`, ...mismatched].join('\n'));
+                const elsewhere = outcome.sent.filter(item => item.ano !== target.year || item.mes !== target.month)
+                    .map(item => `${item.file.name} é de ${item.mes}/${item.ano} e foi salvo nesse mês.`);
+                setUploadNotice([`Reconhecidos e enviados para ${describeTarget(target)}: ${summary}.`, ...elsewhere].join('\n'));
             }
         }
         if (unrecognized.length) openDocumentTypeModal(unrecognized, target, reasons);
