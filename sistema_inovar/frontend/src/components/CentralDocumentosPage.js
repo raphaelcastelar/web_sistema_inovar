@@ -695,12 +695,12 @@ const CentralDocumentosPage = ({
                                         </div>
 
                                         {shareModal.documentos.some((item) => item.documento) && <div className="space-y-2">
-                                            <label htmlFor="das-email-destinatario" className={labelClass}>E-mail do destinatário</label>
+                                            <label htmlFor="share-email-destinatario" className={labelClass}>E-mail do destinatário</label>
                                             <div className="flex gap-2">
                                                 <div className="relative min-w-0 flex-1">
                                                     <EnvelopeIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                                                     <input
-                                                        id="das-email-destinatario"
+                                                        id="share-email-destinatario"
                                                         type="email"
                                                         value={shareModal.email}
                                                         onChange={(event) => setShareModal((current) => ({ ...current, email: event.target.value }))}
@@ -722,12 +722,12 @@ const CentralDocumentosPage = ({
                                         </div>}
 
                                         {shareModal.documentos.some((item) => item.documento) && <div className="space-y-2">
-                                            <label htmlFor="das-whatsapp-destinatario" className={labelClass}>WhatsApp do destinatário</label>
+                                            <label htmlFor="share-whatsapp-destinatario" className={labelClass}>WhatsApp do destinatário</label>
                                             <div className="flex gap-2">
                                                 <div className="relative min-w-0 flex-1">
                                                     <ChatBubbleBottomCenterTextIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                                                     <input
-                                                        id="das-whatsapp-destinatario"
+                                                        id="share-whatsapp-destinatario"
                                                         type="tel"
                                                         value={shareModal.telefone}
                                                         onChange={(event) => setShareModal((current) => ({ ...current, telefone: formatBrazilianPhone(event.target.value) }))}

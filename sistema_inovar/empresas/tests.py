@@ -337,6 +337,61 @@ class BuscaDocumentosSimplesSalvosTest(SimpleTestCase):
         self.assertEqual(response.status_code, 400)
 
 
+class BuscaDocumentosDctfWebSalvosTest(SimpleTestCase):
+    @patch('empresas.views.DocumentoEmpresa.objects.filter')
+    @patch('empresas.views.find_reusable_document')
+    @patch('empresas.views.Empresa.objects.only')
+    def test_lista_guia_recibo_e_declaracao_da_competencia(self, empresa_only, find_reusable, documento_filter):
+        empresa = SimpleNamespace(id=7)
+        empresa_only.return_value.get.return_value = empresa
+        guia = SimpleNamespace(id=31, nome_arquivo='GUIA_DCTFWEB_51541297000133_202608.pdf')
+        recibo = SimpleNamespace(id=32, nome_arquivo='RECIBO_DCTFWEB_51541297000133_202608.pdf')
+        documentos = {'guia_inss': guia, 'recibo_dctfweb': recibo, 'declaracao_dctfweb': None}
+        find_reusable.side_effect = lambda emp, type_code, periodo: documentos[type_code]
+        documento_filter.return_value.exists.return_value = False
+        request = SimpleNamespace(query_params={'empresa_id': '7', 'periodo': '2026-08'})
+        view = DocumentoEmpresaViewSet()
+        view.get_serializer = lambda document: SimpleNamespace(
+            data={'id': document.id, 'nome_arquivo': document.nome_arquivo}
+        )
+
+        response = view.documentos_salvos_dctfweb(request)
+
+        self.assertEqual(response.status_code, 200)
+        itens = response.data['documentos']
+        self.assertEqual([item['key'] for item in itens], ['GERARGUIA31', 'CONSRECIBO32', 'CONSDECCOMPLETA33'])
+        self.assertEqual([item['label'] for item in itens], ['Guia', 'Recibo', 'Declaração Completa'])
+        self.assertEqual(itens[0]['documento']['id'], 31)
+        self.assertEqual(itens[1]['documento']['id'], 32)
+        self.assertIsNone(itens[2]['documento'])
+        self.assertEqual(itens[2]['error'], 'Documento ainda não gerado nesta competência.')
+        self.assertEqual(
+            [chamada.args[1:] for chamada in find_reusable.call_args_list],
+            [('guia_inss', '202608'), ('recibo_dctfweb', '202608'), ('declaracao_dctfweb', '202608')],
+        )
+
+    @patch('empresas.views.DocumentoEmpresa.objects.filter')
+    @patch('empresas.views.find_reusable_document', return_value=None)
+    @patch('empresas.views.Empresa.objects.only')
+    def test_informa_registro_sem_arquivo_fisico(self, empresa_only, _find_reusable, documento_filter):
+        empresa_only.return_value.get.return_value = SimpleNamespace(id=7)
+        documento_filter.return_value.exists.return_value = True
+        request = SimpleNamespace(query_params={'empresa_id': '7', 'periodo': '202608'})
+
+        response = DocumentoEmpresaViewSet().documentos_salvos_dctfweb(request)
+
+        self.assertTrue(all(
+            item['error'] == 'O registro existe, mas o arquivo físico não foi encontrado.'
+            for item in response.data['documentos']
+        ))
+
+    def test_rejeita_competencia_invalida(self):
+        request = SimpleNamespace(query_params={'empresa_id': '7', 'periodo': '202613'})
+        response = DocumentoEmpresaViewSet().documentos_salvos_dctfweb(request)
+
+        self.assertEqual(response.status_code, 400)
+
+
 class ReutilizacaoBoletoHonorarioTest(SimpleTestCase):
     def test_competencia_explicita_e_mes_do_vencimento(self):
         empresa = SimpleNamespace(dia_vencimento_honorario=31)
