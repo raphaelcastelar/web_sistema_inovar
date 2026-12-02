@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axiosInstance from '../api/axiosInstance';
 import {
     ArrowPathIcon,
@@ -16,10 +16,9 @@ import {
     PaperAirplaneIcon,
     XCircleIcon,
 } from '@heroicons/react/24/outline';
-import { motion } from 'framer-motion';
 
 const monthNames = [
-    'Janeiro', 'Fevereiro', 'Marco', 'Abril', 'Maio', 'Junho',
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
     'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ];
 
@@ -50,18 +49,7 @@ const normalizeRows = (data) => {
 
 const normalizeStatus = (status) => String(status || '').trim().toLowerCase();
 
-const isSuccess = (item) => normalizeStatus(item.status) === 'sucesso';
-
-const isFailure = (item) => normalizeStatus(item.status) === 'falha';
-
 const getEventDate = (item) => item.data_envio || item.data_hora;
-
-const dateKey = (value) => {
-    if (!value) return 'sem-data';
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return 'sem-data';
-    return parsed.toISOString().slice(0, 10);
-};
 
 const formatDateTime = (value) => {
     if (!value) return '-';
@@ -96,14 +84,6 @@ const formatPhone = (value) => {
     if (digits.length === 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
     return value || '-';
 };
-
-const buildSearchText = (item) => [
-    item.nome_empresa,
-    item.remetente,
-    item.arquivo,
-    item.message_id,
-    item.erro,
-].filter(Boolean).join(' ').toLowerCase();
 
 const getFileKind = (filename) => {
     const value = String(filename || '').toLowerCase();
@@ -153,117 +133,174 @@ const StatusBadge = ({ status }) => {
     );
 };
 
+const PAGE_SIZE = 50;
+
+const EMPTY_RESUMO = {
+    total: 0,
+    sucesso: 0,
+    falha: 0,
+    empresas: 0,
+    arquivos: 0,
+    tipos: [],
+    dias: [],
+    ultimo: null,
+    falhas_recentes: [],
+};
+
+// O backend devolve a URL completa do próximo lote; usamos só o cursor para manter
+// a chamada relativa ao host atual (evita depender do Host visto pelo proxy).
+const extractCursor = (nextUrl) => {
+    if (!nextUrl) return null;
+    try {
+        return new URL(nextUrl, window.location.origin).searchParams.get('cursor');
+    } catch {
+        return null;
+    }
+};
+
+const useDebouncedValue = (value, delay) => {
+    const [debounced, setDebounced] = useState(value);
+    useEffect(() => {
+        const timeoutId = window.setTimeout(() => setDebounced(value), delay);
+        return () => window.clearTimeout(timeoutId);
+    }, [value, delay]);
+    return debounced;
+};
+
 const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
-    const [historico, setHistorico] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [rows, setRows] = useState([]);
+    const [nextCursor, setNextCursor] = useState(null);
+    const [resumo, setResumo] = useState(EMPTY_RESUMO);
+    const [loadingRows, setLoadingRows] = useState(true);
+    const [loadingResumo, setLoadingResumo] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
     const [error, setError] = useState(null);
     const [copiedId, setCopiedId] = useState(null);
     const [searchTerm, setSearchTerm] = useState(companyNameProp || '');
     const [filter, setFilter] = useState({ year: '', month: '', status: '' });
     const [activeQuickFilter, setActiveQuickFilter] = useState('all');
+    const requestIdRef = useRef(0);
+    const sentinelRef = useRef(null);
 
+    const debouncedSearch = useDebouncedValue(searchTerm.trim(), 350);
     const monthOptions = useMemo(() => generateMonthOptions(), []);
     const selectedMonthValue = filter.year && filter.month ? `${filter.year}-${String(filter.month).padStart(2, '0')}` : '';
 
-    const loadHistorico = useCallback(() => {
-        setLoading(true);
-        setError(null);
-
+    const queryParams = useMemo(() => {
         const params = {};
         if (filter.year) params.year = filter.year;
         if (filter.month) params.month = filter.month;
         if (filter.status) params.status = filter.status;
+        if (debouncedSearch) params.search = debouncedSearch;
+        return params;
+    }, [filter, debouncedSearch]);
 
-        const queryParams = new URLSearchParams(params).toString();
-        const endpoint = queryParams ? `/api/historico-envios/?${queryParams}` : '/api/historico-envios/';
+    // Indicadores e primeiro lote saem em paralelo; respostas de filtros antigos são descartadas.
+    const loadHistorico = useCallback(() => {
+        const requestId = requestIdRef.current + 1;
+        requestIdRef.current = requestId;
+        const isCurrent = () => requestIdRef.current === requestId;
 
-        axiosInstance.get(endpoint)
+        setLoadingRows(true);
+        setLoadingResumo(true);
+        setLoadingMore(false);
+        setError(null);
+
+        axiosInstance.get('/api/historico-envios/', { params: { ...queryParams, paginated: 'true', page_size: PAGE_SIZE } })
             .then((response) => {
-                setHistorico(normalizeRows(response.data));
+                if (!isCurrent()) return;
+                setRows(normalizeRows(response.data));
+                setNextCursor(extractCursor(response.data?.next));
             })
             .catch((err) => {
+                if (!isCurrent()) return;
                 console.error('Erro ao buscar histórico:', err);
-                setError('Não foi possível carregar o histórico de envios.');
+                setRows([]);
+                setNextCursor(null);
+                setError('Não foi possível carregar o histórico de envios. Tente atualizar a página.');
             })
             .finally(() => {
-                setLoading(false);
+                if (isCurrent()) setLoadingRows(false);
             });
-    }, [filter]);
+
+        axiosInstance.get('/api/historico-envios/resumo/', { params: queryParams })
+            .then((response) => {
+                if (isCurrent()) setResumo({ ...EMPTY_RESUMO, ...response.data });
+            })
+            .catch((err) => {
+                if (!isCurrent()) return;
+                console.error('Erro ao buscar o resumo do histórico:', err);
+                setResumo(EMPTY_RESUMO);
+            })
+            .finally(() => {
+                if (isCurrent()) setLoadingResumo(false);
+            });
+    }, [queryParams]);
 
     useEffect(() => {
         loadHistorico();
     }, [loadHistorico]);
 
-    const filteredHistorico = useMemo(() => {
-        const normalizedSearch = searchTerm.trim().toLowerCase();
-        const digits = searchTerm.replace(/\D/g, '');
-
-        return historico.filter((item) => {
-            if (!normalizedSearch) return true;
-            const text = buildSearchText(item);
-            const textDigits = text.replace(/\D/g, '');
-            return text.includes(normalizedSearch) || (digits && textDigits.includes(digits));
-        });
-    }, [historico, searchTerm]);
-
-    const summary = useMemo(() => {
-        const total = filteredHistorico.length;
-        const success = filteredHistorico.filter(isSuccess).length;
-        const failure = filteredHistorico.filter(isFailure).length;
-        const empresas = new Set(filteredHistorico.map((item) => item.nome_empresa || item.remetente || item.id)).size;
-        const files = new Set(filteredHistorico.map((item) => item.arquivo).filter(Boolean)).size;
-        const last = filteredHistorico[0];
-
-        return {
-            total,
-            success,
-            failure,
-            empresas,
-            files,
-            rate: pct(success, total),
-            last,
-        };
-    }, [filteredHistorico]);
-
-    const groupedByDay = useMemo(() => {
-        const map = new Map();
-
-        filteredHistorico.forEach((item) => {
-            const key = dateKey(getEventDate(item));
-            if (!map.has(key)) {
-                map.set(key, {
-                    key,
-                    label: formatDayLabel(key),
-                    rows: [],
-                    success: 0,
-                    failure: 0,
+    const loadMore = useCallback(() => {
+        if (!nextCursor || loadingMore || loadingRows) return;
+        const requestId = requestIdRef.current;
+        setLoadingMore(true);
+        axiosInstance.get('/api/historico-envios/', {
+            params: { ...queryParams, paginated: 'true', page_size: PAGE_SIZE, cursor: nextCursor },
+        })
+            .then((response) => {
+                if (requestIdRef.current !== requestId) return;
+                const novos = normalizeRows(response.data);
+                setRows((current) => {
+                    const ids = new Set(current.map((item) => item.id));
+                    return [...current, ...novos.filter((item) => !ids.has(item.id))];
                 });
-            }
+                setNextCursor(extractCursor(response.data?.next));
+            })
+            .catch((err) => {
+                if (requestIdRef.current !== requestId) return;
+                console.error('Erro ao carregar mais envios:', err);
+                setError('Não foi possível carregar mais envios. Use "Carregar mais" para tentar de novo.');
+            })
+            .finally(() => {
+                if (requestIdRef.current === requestId) setLoadingMore(false);
+            });
+    }, [nextCursor, loadingMore, loadingRows, queryParams]);
 
-            const group = map.get(key);
-            group.rows.push(item);
-            if (isSuccess(item)) group.success += 1;
-            if (isFailure(item)) group.failure += 1;
-        });
+    // Carrega o próximo lote quando o fim da lista se aproxima da tela.
+    useEffect(() => {
+        const sentinel = sentinelRef.current;
+        if (!sentinel || !nextCursor || typeof IntersectionObserver === 'undefined') return undefined;
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) loadMore();
+        }, { rootMargin: '600px 0px' });
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [loadMore, nextCursor]);
 
-        return Array.from(map.values()).sort((a, b) => b.key.localeCompare(a.key));
-    }, [filteredHistorico]);
+    const summary = useMemo(() => ({
+        total: resumo.total,
+        success: resumo.sucesso,
+        failure: resumo.falha,
+        empresas: resumo.empresas,
+        files: resumo.arquivos,
+        rate: pct(resumo.sucesso, resumo.total),
+        last: resumo.ultimo,
+    }), [resumo]);
 
-    const kindSummary = useMemo(() => {
-        const map = new Map();
-        filteredHistorico.forEach((item) => {
-            const kind = getFileKind(item.arquivo);
-            map.set(kind, (map.get(kind) || 0) + 1);
-        });
-        return Array.from(map.entries())
-            .map(([label, count]) => ({ label, count }))
-            .sort((a, b) => b.count - a.count);
-    }, [filteredHistorico]);
+    const groupedByDay = useMemo(() => resumo.dias.map((dia) => {
+        const key = dia.dia || 'sem-data';
+        return { key, label: formatDayLabel(key), total: dia.total, success: dia.sucesso, failure: dia.falha };
+    }), [resumo]);
 
-    const visibleFailures = useMemo(
-        () => filteredHistorico.filter(isFailure).slice(0, 3),
-        [filteredHistorico]
+    const kindSummary = useMemo(
+        () => resumo.tipos.map((item) => ({ label: item.tipo, count: item.quantidade })),
+        [resumo]
     );
+
+    const visibleFailures = resumo.falhas_recentes;
+    const loading = loadingRows || loadingResumo;
+    const showNumber = (value) => (loadingResumo ? '–' : value);
 
     const copyToClipboard = (text, id) => {
         navigator.clipboard.writeText(text).then(() => {
@@ -326,11 +363,11 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                             <div>
                                 <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Saúde dos envios</p>
-                                <p className={`mt-2 text-5xl font-bold ${healthTone}`}>{summary.rate}%</p>
+                                <p className={`mt-2 text-5xl font-bold tabular-nums ${healthTone}`}>{loadingResumo ? '–' : `${summary.rate}%`}</p>
                             </div>
                             <div className="text-sm text-gray-500 dark:text-gray-400">
-                                <p><span className="font-bold text-emerald-600 dark:text-emerald-300">{summary.success}</span> sucesso(s)</p>
-                                <p><span className="font-bold text-rose-600 dark:text-rose-300">{summary.failure}</span> falha(s)</p>
+                                <p><span className="font-bold text-emerald-600 dark:text-emerald-300">{showNumber(summary.success)}</span> sucesso(s)</p>
+                                <p><span className="font-bold text-rose-600 dark:text-rose-300">{showNumber(summary.failure)}</span> falha(s)</p>
                             </div>
                         </div>
 
@@ -345,7 +382,7 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                                     {kind.label}: {kind.count}
                                 </span>
                             )) : (
-                                <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-bold text-gray-500 dark:bg-gray-800 dark:text-gray-400">Sem documentos no filtro</span>
+                                <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-bold text-gray-500 dark:bg-gray-800 dark:text-gray-400">{loadingResumo ? 'Calculando…' : 'Sem documentos no filtro'}</span>
                             )}
                         </div>
                     </div>
@@ -368,6 +405,11 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                                     </p>
                                 )}
                             </div>
+                        ) : loadingResumo ? (
+                            <div className="mt-3 animate-pulse space-y-2" aria-hidden="true">
+                                <span className="block h-4 w-2/3 rounded bg-gray-200 dark:bg-gray-800" />
+                                <span className="block h-3 w-1/2 rounded bg-gray-200 dark:bg-gray-800" />
+                            </div>
                         ) : (
                             <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Nenhum envio encontrado para os filtros atuais.</p>
                         )}
@@ -376,10 +418,10 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
             </section>
 
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                <StatTile icon={PaperAirplaneIcon} label="Envios no filtro" value={summary.total} detail="Total visível após filtros e busca" tone="slate" />
-                <StatTile icon={BuildingOffice2Icon} label="Empresas acionadas" value={summary.empresas} detail="Empresas ou números distintos" tone="green" />
-                <StatTile icon={DocumentTextIcon} label="Arquivos únicos" value={summary.files} detail="Documentos diferentes no período" tone="amber" />
-                <StatTile icon={ExclamationTriangleIcon} label="Falhas abertas" value={summary.failure} detail={summary.failure ? 'Verifique o painel de atenção abaixo' : 'Nenhuma falha no filtro'} tone={summary.failure ? 'red' : 'green'} />
+                <StatTile icon={PaperAirplaneIcon} label="Envios no filtro" value={showNumber(summary.total)} detail="Total após filtros e busca" tone="slate" />
+                <StatTile icon={BuildingOffice2Icon} label="Empresas acionadas" value={showNumber(summary.empresas)} detail="Empresas ou números distintos" tone="green" />
+                <StatTile icon={DocumentTextIcon} label="Arquivos únicos" value={showNumber(summary.files)} detail="Documentos diferentes no período" tone="amber" />
+                <StatTile icon={ExclamationTriangleIcon} label="Falhas abertas" value={showNumber(summary.failure)} detail={summary.failure ? 'Verifique o painel de atenção abaixo' : 'Nenhuma falha no filtro'} tone={summary.failure ? 'red' : 'green'} />
             </div>
 
             <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
@@ -443,19 +485,13 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                 </div>
             </section>
 
-            {loading && (
-                <div className="rounded-lg border border-gray-200 bg-white px-4 py-12 text-center text-sm font-semibold text-gray-500 shadow-sm dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
-                    Carregando histórico...
-                </div>
-            )}
-
             {error && (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-300">
                     {error}
                 </div>
             )}
 
-            {!loading && !error && summary.failure > 0 && (
+            {!loadingResumo && visibleFailures.length > 0 && (
                 <section className="rounded-lg border border-rose-200 bg-rose-50 p-4 dark:border-rose-900/70 dark:bg-rose-950/20">
                     <div className="flex items-center gap-2 text-rose-800 dark:text-rose-200">
                         <ExclamationTriangleIcon className="h-5 w-5" />
@@ -472,9 +508,8 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                 </section>
             )}
 
-            {!loading && !error && (
-                <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
-                    <aside className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+            <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
+                    <aside className="self-start rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 xl:sticky xl:top-6">
                         <div className="flex items-center justify-between gap-3">
                             <div>
                                 <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Radar diário</p>
@@ -484,10 +519,12 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                         </div>
 
                         <div className="mt-4 space-y-3">
-                            {groupedByDay.length === 0 ? (
+                            {loadingResumo ? Array.from({ length: 4 }).map((_, index) => (
+                                <div key={`dia-${index}`} className="h-[74px] animate-pulse rounded-md border border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950" aria-hidden="true" />
+                            )) : groupedByDay.length === 0 ? (
                                 <p className="rounded-md bg-gray-50 px-3 py-6 text-center text-sm text-gray-500 dark:bg-gray-950 dark:text-gray-400">Sem movimento no filtro.</p>
-                            ) : groupedByDay.slice(0, 8).map((group) => {
-                                const total = group.rows.length;
+                            ) : groupedByDay.map((group) => {
+                                const { total } = group;
                                 return (
                                     <div key={group.key} className="rounded-md border border-gray-200 p-3 dark:border-gray-800">
                                         <div className="flex items-start justify-between gap-3">
@@ -509,12 +546,30 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                         <div className="flex flex-col gap-1 border-b border-gray-200 p-4 dark:border-gray-800 sm:flex-row sm:items-end sm:justify-between">
                             <div>
                                 <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Linha de envios</p>
-                                <h2 className="mt-1 text-lg font-bold text-gray-950 dark:text-white">{summary.total} registro(s)</h2>
+                                <h2 className="mt-1 text-lg font-bold text-gray-950 dark:text-white">{loadingResumo ? 'Contando registros…' : `${summary.total} registro(s)`}</h2>
                             </div>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">Ordenado do mais recente para o mais antigo</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                                {!loadingRows && rows.length > 0 && !loadingResumo
+                                    ? `Exibindo ${rows.length} de ${summary.total}, do mais recente para o mais antigo`
+                                    : 'Do mais recente para o mais antigo'}
+                            </p>
                         </div>
 
-                        {filteredHistorico.length === 0 ? (
+                        {loadingRows ? (
+                            <div className="divide-y divide-gray-200 dark:divide-gray-800" aria-busy="true">
+                                {Array.from({ length: 6 }).map((_, index) => (
+                                    <div key={`linha-${index}`} className="grid animate-pulse gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_170px_130px]" aria-hidden="true">
+                                        <div className="space-y-2">
+                                            <span className="block h-5 w-40 rounded-full bg-gray-200 dark:bg-gray-800" />
+                                            <span className="block h-4 w-2/3 rounded bg-gray-200 dark:bg-gray-800" />
+                                            <span className="block h-3 w-1/2 rounded bg-gray-200 dark:bg-gray-800" />
+                                        </div>
+                                        <span className="block h-4 w-32 rounded bg-gray-200 dark:bg-gray-800" />
+                                        <span className="block h-4 w-28 rounded bg-gray-200 dark:bg-gray-800 lg:ml-auto" />
+                                    </div>
+                                ))}
+                            </div>
+                        ) : rows.length === 0 ? (
                             <div className="px-4 py-16 text-center">
                                 <InformationCircleIcon className="mx-auto h-10 w-10 text-gray-400" />
                                 <h3 className="mt-3 text-base font-bold text-gray-900 dark:text-white">Nenhum registro encontrado</h3>
@@ -522,13 +577,10 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                             </div>
                         ) : (
                             <div className="divide-y divide-gray-200 dark:divide-gray-800">
-                                {filteredHistorico.map((item, index) => (
-                                    <motion.div
+                                {rows.map((item) => (
+                                    <div
                                         key={item.id}
-                                        className="grid gap-3 p-4 transition hover:bg-gray-50 dark:hover:bg-gray-800/50 lg:grid-cols-[minmax(0,1fr)_170px_130px]"
-                                        initial={{ y: 10, opacity: 0 }}
-                                        animate={{ y: 0, opacity: 1 }}
-                                        transition={{ delay: Math.min(index * 0.015, 0.2) }}
+                                        className="grid gap-3 p-4 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50 lg:grid-cols-[minmax(0,1fr)_170px_130px]"
                                     >
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
@@ -577,13 +629,27 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                                             <ClockIcon className="h-4 w-4 text-gray-400 lg:ml-auto lg:mb-2" />
                                             <p className="font-semibold">{formatDateTime(getEventDate(item))}</p>
                                         </div>
-                                    </motion.div>
+                                    </div>
                                 ))}
+                                <div ref={sentinelRef} className="flex justify-center p-4">
+                                    {nextCursor ? (
+                                        <button
+                                            type="button"
+                                            onClick={loadMore}
+                                            disabled={loadingMore}
+                                            className="inline-flex h-9 items-center gap-2 rounded-md border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+                                        >
+                                            {loadingMore && <ArrowPathIcon className="h-4 w-4 animate-spin" />}
+                                            {loadingMore ? 'Carregando mais envios…' : 'Carregar mais'}
+                                        </button>
+                                    ) : (
+                                        <p className="text-xs text-gray-500 dark:text-gray-400">Todos os envios do filtro foram exibidos.</p>
+                                    )}
+                                </div>
                             </div>
                         )}
                     </section>
                 </div>
-            )}
         </div>
     );
 };

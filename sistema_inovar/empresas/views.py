@@ -34,13 +34,15 @@ from django.core.files.base import ContentFile
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 from django.db.models import OuterRef, Prefetch, Subquery, CharField, Q
+from django.db.models import Case, Count, Value, When
+from django.db.models.functions import Coalesce, TruncDate
 from django.db import DatabaseError, models, transaction
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 
 from rest_framework import viewsets, status
-from rest_framework.pagination import PageNumberPagination
+from rest_framework.pagination import CursorPagination, PageNumberPagination
 from rest_framework.decorators import api_view, permission_classes, authentication_classes
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
@@ -2097,11 +2099,92 @@ class DocumentoEmpresaViewSet(viewsets.ModelViewSet):
             'deduplicated_records': deduplicated_records,
         })
 
+class HistoricoEnviosCursorPagination(CursorPagination):
+    """Lotes por cursor: custo constante por página, sem OFFSET nem COUNT da tabela."""
+    ordering = ('-data_hora', '-id')
+    page_size = 50
+    page_size_query_param = 'page_size'
+    max_page_size = 200
+
+
+# Mesma heurística do frontend (getFileKind) para classificar o documento enviado.
+HISTORICO_TIPO_ARQUIVO = Case(
+    When(
+        Q(arquivo__icontains='boleto') | Q(arquivo__icontains='honorario') | Q(arquivo__icontains='honorário'),
+        then=Value('Boleto'),
+    ),
+    When(Q(arquivo__icontains='das') | Q(arquivo__icontains='simples'), then=Value('Simples')),
+    When(
+        Q(arquivo__icontains='dp') | Q(arquivo__icontains='folha')
+        | Q(arquivo__icontains='prolabore') | Q(arquivo__icontains='pro-labore'),
+        then=Value('DP'),
+    ),
+    default=Value('Documento'),
+    output_field=CharField(),
+)
+
+
 class HistoricoEnviosViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = HistoricoEnvios.objects.select_related('empresa', 'usuario').all()
+    queryset = HistoricoEnvios.objects.select_related('empresa').order_by('-data_hora', '-id')
     serializer_class = HistoricoEnviosSerializer
-    filter_backends = [DjangoFilterBackend] # Adicione esta linha
-    filterset_class = HistoricoEnviosFilter   # Adicione esta linha
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = HistoricoEnviosFilter
+    permission_classes = [IsAuthenticated]
+    pagination_class = HistoricoEnviosCursorPagination
+
+    def paginate_queryset(self, queryset):
+        # Sem ?paginated=true a rota mantém a resposta completa, para não quebrar outros clientes.
+        if self.request.query_params.get('paginated') != 'true':
+            return None
+        return super().paginate_queryset(queryset)
+
+    @action(detail=False, methods=['get'])
+    def resumo(self, request):
+        """Indicadores da tela calculados no banco, com os mesmos filtros da listagem."""
+        queryset = self.filter_queryset(self.get_queryset())
+        sem_ordem = queryset.order_by()
+
+        totais = sem_ordem.aggregate(
+            total=Count('id'),
+            sucesso=Count('id', filter=Q(status='sucesso')),
+            falha=Count('id', filter=Q(status='falha')),
+            arquivos=Count('arquivo', distinct=True, filter=~Q(arquivo='')),
+            empresas=Count(Coalesce('empresa__nome', 'remetente'), distinct=True),
+        )
+        tipos = (
+            sem_ordem.annotate(tipo=HISTORICO_TIPO_ARQUIVO)
+            .values('tipo')
+            .annotate(quantidade=Count('id'))
+            .order_by('-quantidade', 'tipo')
+        )
+        dias = (
+            sem_ordem.annotate(dia=TruncDate(Coalesce('data_envio', 'data_hora')))
+            .values('dia')
+            .annotate(
+                total=Count('id'),
+                sucesso=Count('id', filter=Q(status='sucesso')),
+                falha=Count('id', filter=Q(status='falha')),
+            )
+            .order_by('-dia')[:8]
+        )
+        ultimo = queryset.first()
+        falhas_recentes = queryset.filter(status='falha')[:3]
+
+        return Response({
+            **totais,
+            'tipos': [{'tipo': item['tipo'], 'quantidade': item['quantidade']} for item in tipos],
+            'dias': [
+                {
+                    'dia': item['dia'].isoformat() if item['dia'] else None,
+                    'total': item['total'],
+                    'sucesso': item['sucesso'],
+                    'falha': item['falha'],
+                }
+                for item in dias
+            ],
+            'ultimo': self.get_serializer(ultimo).data if ultimo else None,
+            'falhas_recentes': self.get_serializer(falhas_recentes, many=True).data,
+        })
 
 
 class TagViewSet(viewsets.ModelViewSet):

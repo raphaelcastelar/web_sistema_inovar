@@ -1,5 +1,6 @@
 import importlib
 import datetime
+import urllib.parse
 import os
 import tempfile
 from io import BytesIO
@@ -9,6 +10,7 @@ from unittest.mock import Mock, patch
 
 from django.test import SimpleTestCase, TestCase
 from django.test import override_settings
+from django.utils import timezone
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.files.storage import FileSystemStorage
 from rest_framework.exceptions import ValidationError as DRFValidationError
@@ -390,6 +392,116 @@ class BuscaDocumentosDctfWebSalvosTest(SimpleTestCase):
         response = DocumentoEmpresaViewSet().documentos_salvos_dctfweb(request)
 
         self.assertEqual(response.status_code, 400)
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix='historico-envios-teste-'))
+class HistoricoEnviosPaginadoTest(TestCase):
+    def setUp(self):
+        from .models import HistoricoEnvios
+        from .views import HistoricoEnviosViewSet
+
+        self.Historico = HistoricoEnvios
+        self.usuario = Funcionario.objects.create_user(username='historico', password='senha-teste')
+        self.empresa = Empresa.objects.create(nome='PADARIA AURORA LTDA', cnpj='11.222.333/0001-81')
+        self.factory = APIRequestFactory()
+        self.lista = HistoricoEnviosViewSet.as_view({'get': 'list'})
+        self.resumo = HistoricoEnviosViewSet.as_view({'get': 'resumo'})
+        base = timezone.make_aware(datetime.datetime(2026, 11, 10, 12, 0))
+        registros = [
+            ('DAS_11222333000181_202610.pdf', 'sucesso', self.empresa),
+            ('BOLETO_HONORARIO_202611.pdf', 'sucesso', self.empresa),
+            ('FOLHA_PAGAMENTO_202610.pdf', 'falha', self.empresa),
+            ('CONTRATO.pdf', 'sucesso', None),
+        ]
+        for indice in range(60):
+            arquivo, status_envio, empresa = registros[indice % len(registros)]
+            envio = self.Historico.objects.create(
+                remetente='5533999831371' if empresa else '5531988887777',
+                arquivo=arquivo,
+                status=status_envio,
+                empresa=empresa,
+                erro='Número inválido' if status_envio == 'falha' else None,
+                data_envio=base - datetime.timedelta(hours=indice * 6),
+            )
+            # data_hora é auto_now_add; ajusta para espalhar os envios por vários dias.
+            self.Historico.objects.filter(pk=envio.pk).update(data_hora=base - datetime.timedelta(hours=indice * 6))
+        self.Historico.objects.create(
+            remetente='5533999831371', arquivo='DAS_ANTIGO.pdf', status='sucesso', empresa=self.empresa,
+        )
+        self.Historico.objects.filter(arquivo='DAS_ANTIGO.pdf').update(
+            data_hora=timezone.make_aware(datetime.datetime(2025, 1, 5, 9, 0)),
+        )
+
+    def _get(self, view, params):
+        request = self.factory.get('/api/historico-envios/', params)
+        force_authenticate(request, user=self.usuario)
+        return view(request)
+
+    def test_exige_autenticacao(self):
+        response = self.lista(self.factory.get('/api/historico-envios/'))
+        self.assertEqual(response.status_code, 401)
+
+    def test_sem_paginated_mantem_lista_completa(self):
+        response = self._get(self.lista, {})
+        self.assertEqual(response.status_code, 200)
+        self.assertIsInstance(response.data, list)
+        self.assertEqual(len(response.data), 61)
+
+    def test_cursor_percorre_todos_os_registros_sem_repetir(self):
+        vistos = []
+        params = {'paginated': 'true', 'page_size': 25}
+        for _ in range(5):
+            response = self._get(self.lista, params)
+            self.assertEqual(response.status_code, 200)
+            vistos.extend(item['id'] for item in response.data['results'])
+            if not response.data['next']:
+                break
+            cursor = urllib.parse.parse_qs(urllib.parse.urlparse(response.data['next']).query)['cursor'][0]
+            params = {'paginated': 'true', 'page_size': 25, 'cursor': cursor}
+        self.assertEqual(len(vistos), 61)
+        self.assertEqual(len(set(vistos)), 61)
+        datas = list(self.Historico.objects.filter(id__in=vistos[:2]).order_by('-data_hora').values_list('id', flat=True))
+        self.assertEqual(vistos[:2], datas)
+
+    def test_filtro_de_mes_usa_intervalo_e_busca_no_servidor(self):
+        response = self._get(self.lista, {'paginated': 'true', 'year': 2025, 'month': 1})
+        self.assertEqual([item['arquivo'] for item in response.data['results']], ['DAS_ANTIGO.pdf'])
+
+        response = self._get(self.lista, {'paginated': 'true', 'page_size': 200, 'search': '(31) 98888-7777'})
+        self.assertEqual(len(response.data['results']), 15)
+        self.assertTrue(all(item['arquivo'] == 'CONTRATO.pdf' for item in response.data['results']))
+
+        response = self._get(self.lista, {'paginated': 'true', 'page_size': 200, 'search': 'aurora'})
+        self.assertEqual(len(response.data['results']), 46)
+
+    def test_resumo_agrega_no_banco_com_os_mesmos_filtros(self):
+        response = self._get(self.resumo, {'year': 2026, 'month': 11})
+        self.assertEqual(response.status_code, 200)
+        dados = response.data
+        no_mes = self.Historico.objects.filter(
+            data_hora__gte=timezone.make_aware(datetime.datetime(2026, 11, 1)),
+            data_hora__lt=timezone.make_aware(datetime.datetime(2026, 12, 1)),
+        )
+        self.assertEqual(dados['total'], no_mes.count())
+        self.assertEqual(dados['sucesso'] + dados['falha'], dados['total'])
+        self.assertEqual(dados['falha'], no_mes.filter(status='falha').count())
+        self.assertEqual(dados['empresas'], 2)
+        self.assertEqual(dados['arquivos'], 4)
+        self.assertEqual(
+            {item['tipo'] for item in dados['tipos']},
+            {'Simples', 'Boleto', 'DP', 'Documento'},
+        )
+        self.assertEqual(sum(item['quantidade'] for item in dados['tipos']), dados['total'])
+        self.assertLessEqual(len(dados['dias']), 8)
+        self.assertEqual(dados['dias'][0]['dia'], '2026-11-10')
+        self.assertEqual(dados['ultimo']['arquivo'], 'DAS_11222333000181_202610.pdf')
+        self.assertEqual(len(dados['falhas_recentes']), 3)
+        self.assertTrue(all(item['status'] == 'falha' for item in dados['falhas_recentes']))
+
+    def test_resumo_respeita_status(self):
+        response = self._get(self.resumo, {'status': 'falha'})
+        self.assertEqual(response.data['total'], 15)
+        self.assertEqual(response.data['sucesso'], 0)
 
 
 class ReutilizacaoBoletoHonorarioTest(SimpleTestCase):
