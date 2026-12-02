@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDropzone } from 'react-dropzone';
@@ -16,7 +16,10 @@ import {
     ChevronUpDownIcon,
     MagnifyingGlassIcon,
     PencilSquareIcon,
-    TrashIcon
+    TrashIcon,
+    ChevronRightIcon,
+    HomeIcon,
+    ArrowLeftIcon
 } from '@heroicons/react/24/outline';
 
 const SERVER_FILE_URL_BASE = process.env.REACT_APP_API_URL || '';
@@ -76,24 +79,6 @@ const formatBrazilianPhone = (value = '') => {
     return `(${digits.slice(0, 2)}) ${subscriberNumber.slice(0, prefixLength)}-${subscriberNumber.slice(prefixLength)}`;
 };
 
-const sortYearsForDisplay = (years) => {
-    const currentYear = new Date().getFullYear().toString();
-    return [...years].sort((a, b) => {
-        if (a === currentYear && b !== currentYear) return -1;
-        if (b === currentYear && a !== currentYear) return 1;
-
-        const numericA = Number(a);
-        const numericB = Number(b);
-        if (!Number.isNaN(numericA) && !Number.isNaN(numericB)) {
-            return numericB - numericA;
-        }
-
-        return b.localeCompare(a);
-    });
-};
-
-const isPersonnelFolder = tipo => String(tipo || '').startsWith('pessoal_');
-
 const UPLOAD_FIELD_LABELS = {
     ano: 'Ano',
     mes: 'Mês',
@@ -138,38 +123,58 @@ const getPreviousUploadPeriod = () => {
     };
 };
 
-const groupFilesByYearAndMonth = (files) => {
-    if (!files || files.length === 0) return {};
-    const grouped = files.reduce((acc, file) => {
-        if (!file.ano || !file.mes) return acc;
-        const year = file.ano.toString();
-        const monthNumber = parseInt(file.mes, 10);
-        if (isNaN(monthNumber) || monthNumber < 1 || monthNumber > 12) return acc;
-        const monthKey = `${file.mes.padStart(2, '0')}${year}`;
-        const monthName = monthOrder[monthNumber - 1] || `Mês ${file.mes}`;
-        if (!acc[year]) acc[year] = {};
-        if (!acc[year][monthKey]) {
-            acc[year][monthKey] = { monthNameDisplay: monthName.charAt(0).toUpperCase() + monthName.slice(1), monthSortKey: monthNumber, files: [] };
-        }
-        acc[year][monthKey].files.push(file);
-        return acc;
-    }, {});
-    const sortedYears = sortYearsForDisplay(Object.keys(grouped));
-    const result = {};
-    for (const year of sortedYears) {
-        const yearData = grouped[year];
-        const sortedMonthKeys = Object.keys(yearData).sort((a, b) => yearData[b].monthSortKey - yearData[a].monthSortKey);
-        result[year] = {};
-        for (const monthKey of sortedMonthKeys) {
-            result[year][monthKey] = yearData[monthKey];
-        }
-    }
-    return result;
+const MONTH_LABELS = monthOrder.map(month => month.charAt(0).toUpperCase() + month.slice(1));
+const UNDATED = 'sem-periodo';
+const ALL_COMPANY_FOLDERS = 'pastas_empresa';
+const groupNames = Object.keys(pastaGroups);
+const monthlyFoldersOf = group => (pastaGroups[group] || []).filter(tipo => pastaConfig[tipo].period === 'monthly');
+const annualFoldersOf = group => (pastaGroups[group] || []).filter(tipo => pastaConfig[tipo].period === 'annual');
+const isPeriodicGroup = group => (pastaGroups[group] || []).some(tipo => pastaConfig[tipo].period !== 'none');
+const padMonth = value => String(value || '').padStart(2, '0');
+
+// Subpastas que recebem arquivos no nível aberto do explorador.
+const foldersForTarget = target => {
+    if (!target) return [];
+    if (target.level === 'month') return monthlyFoldersOf(target.group);
+    if (target.level === 'year') return annualFoldersOf(target.group);
+    return pastaGroups[target.group] || [];
 };
 
-const FileActions = ({ file, folderType, onRename, onDelete, busy }) => (
+const describeTarget = target => {
+    if (!target) return '';
+    if (target.level === 'month') return `${target.group} › ${MONTH_LABELS[Number(target.month) - 1]}/${target.year}`;
+    if (target.level === 'year') return `${target.group} › ${target.year}`;
+    return target.group;
+};
+
+const isUndatedFile = file => {
+    const period = pastaConfig[file.folder_key]?.period;
+    if (period === 'monthly') return !file.ano || !file.mes;
+    if (period === 'annual') return !file.ano;
+    return false;
+};
+
+const fileLocationLabel = file => {
+    const config = pastaConfig[file.folder_key];
+    if (!config) return file.folder_key;
+    let label = config.label === config.group ? config.group : `${config.group} › ${config.label}`;
+    if (config.period === 'monthly' && file.ano && file.mes) label += ` · ${MONTH_LABELS[Number(file.mes) - 1]}/${file.ano}`;
+    if (config.period === 'annual' && file.ano) label += ` · ${file.ano}`;
+    return label;
+};
+
+const fileLocationParams = file => {
+    const config = pastaConfig[file.folder_key];
+    if (!config) return {};
+    if (config.period === 'none') return { group: config.group };
+    if (isUndatedFile(file)) return { group: config.group, year: UNDATED };
+    if (config.period === 'annual') return { group: config.group, year: String(file.ano) };
+    return { group: config.group, year: String(file.ano), month: padMonth(file.mes) };
+};
+
+const FileActions = ({ file, onRename, onDelete, busy }) => (
     <div className="flex flex-shrink-0 items-center gap-1">
-        <a href={buildFileViewUrl(folderType, file.id)} target="_blank" rel="noopener noreferrer" className="rounded-md px-2 py-1 text-sm font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/30">Ver</a>
+        <a href={buildFileViewUrl(file.folder_key, file.id)} target="_blank" rel="noopener noreferrer" className="rounded-md px-2 py-1 text-sm font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/30">Ver</a>
         <button type="button" onClick={() => onRename(file)} disabled={busy} className="rounded-md p-1.5 text-gray-500 hover:bg-amber-50 hover:text-amber-700 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-amber-950/30 dark:hover:text-amber-300" title={`Renomear ${file.nome_arquivo}`} aria-label={`Renomear ${file.nome_arquivo}`}>
             <PencilSquareIcon className="h-4 w-4" />
         </button>
@@ -179,51 +184,64 @@ const FileActions = ({ file, folderType, onRename, onDelete, busy }) => (
     </div>
 );
 
-// --- SUB-COMPONENTE ACORDEÃO ESTILIZADO ---
-const YearMonthAccordion = ({ files, selectedFiles, toggleFileSelection, folderType, onRename, onDelete, fileOperationId }) => {
-    const [activeYear, setActiveYear] = useState(null);
-    const groupedData = useMemo(() => groupFilesByYearAndMonth(files), [files]);
-    const sortedYears = useMemo(() => sortYearsForDisplay(Object.keys(groupedData)), [groupedData]);
-
-    useEffect(() => {
-        if (sortedYears.length > 0) {
-            setActiveYear(sortedYears[0]);
-        }
-    }, [sortedYears]);
-
-    if (!files || files.length === 0) return <div className="text-center py-10"><p className="text-gray-500 dark:text-gray-400 italic">Nenhum arquivo nesta pasta.</p></div>;
-    if (sortedYears.length === 0) return <div className="text-center py-10"><p className="text-gray-500 dark:text-gray-400 italic">Não foi possível agrupar os arquivos por data.</p></div>;
-
-    return (
-        <div className="space-y-2">
-            {sortedYears.map(year => (
-                <div key={year} className="bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-                    <button onClick={() => setActiveYear(activeYear === year ? null : year)} className="w-full flex justify-between items-center p-4">
-                        <span className="font-semibold text-lg text-gray-700 dark:text-indigo-300">Ano: {year}</span>
-                        <span className={`transform transition-transform duration-200 ${activeYear === year ? 'rotate-180' : ''}`}><svg className="h-5 w-5 text-gray-500 dark:text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" /></svg></span>
+const FileRow = ({ file, selected, onToggle, onRename, onDelete, busy, showLocation, onOpenLocation }) => (
+    <li className="flex items-center gap-3 rounded-md px-3 py-2.5 text-gray-800 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800/60">
+        <input type="checkbox" checked={selected} onChange={() => onToggle(file.id)} aria-label={`Selecionar ${file.nome_arquivo}`} className="form-checkbox h-4 w-4 shrink-0 rounded border-gray-300 bg-gray-200 text-indigo-600 focus:ring-indigo-500 dark:border-gray-500 dark:bg-gray-600" />
+        <DocumentTextIcon className="h-6 w-6 shrink-0 text-gray-400 dark:text-gray-500" />
+        <div className="min-w-0 flex-1">
+            <p className="break-words text-sm font-medium">{file.nome_arquivo}</p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
+                {file.tipo_nome && <span>{file.tipo_nome}</span>}
+                {showLocation && (
+                    <button type="button" onClick={() => onOpenLocation(file)} className="font-semibold text-brass-600 hover:underline dark:text-brass-400">
+                        {fileLocationLabel(file)}
                     </button>
-                    {activeYear === year && (
-                        <div className="border-t border-gray-200 dark:border-gray-700">
-                            {Object.values(groupedData[year]).map(monthData => (
-                                <div key={monthData.monthNameDisplay} className="border-b border-gray-200 dark:border-gray-700 last:border-b-0">
-                                    <h4 className="p-3 px-6 bg-gray-100 dark:bg-gray-700/50 font-semibold text-gray-600 dark:text-gray-300">{monthData.monthNameDisplay}</h4>
-                                    <ul className="space-y-1 p-4">
-                                        {monthData.files.map(file => (
-                                            <li key={file.id} className="flex items-center space-x-3 p-2 text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-md">
-                                                <input type="checkbox" checked={selectedFiles.includes(file.id)} onChange={() => toggleFileSelection(file.id)} className="form-checkbox h-4 w-4 rounded bg-gray-200 dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-indigo-600 focus:ring-indigo-500"/>
-                                                <DocumentTextIcon className="h-6 w-6 text-gray-400 dark:text-gray-500 flex-shrink-0" />
-                                                <span className="flex-grow truncate" title={file.nome_arquivo}>{file.nome_arquivo}</span>
-                                                <FileActions file={file} folderType={folderType} onRename={onRename} onDelete={onDelete} busy={fileOperationId === file.id} />
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            ))}
+                )}
+            </p>
         </div>
+        {file.status === 'substituido' && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">Histórico</span>}
+        {['pessoal_guias', 'fiscal_guias'].includes(file.folder_key) && (
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${file.entregue ? 'bg-green-100 text-green-800 dark:bg-green-800/60 dark:text-green-200' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-800/60 dark:text-yellow-200'}`}>{file.entregue ? 'Entregue' : 'Pendente'}</span>
+        )}
+        <FileActions file={file} onRename={onRename} onDelete={onDelete} busy={busy} />
+    </li>
+);
+
+// Pasta clicável do explorador; quando recebe onDropFiles, aceita arquivos
+// arrastados direto sobre ela (por exemplo, soltar a guia em cima do mês).
+const ExplorerTile = ({ title, subtitle, count, onClick, highlight, note, onDropFiles }) => {
+    const [dragOver, setDragOver] = useState(false);
+    const dropHandlers = onDropFiles ? {
+        onDragOver: event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDragOver(true); },
+        onDragLeave: () => setDragOver(false),
+        onDrop: event => {
+            event.preventDefault();
+            setDragOver(false);
+            const files = Array.from(event.dataTransfer?.files || []);
+            if (files.length) onDropFiles(files);
+        },
+    } : {};
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            {...dropHandlers}
+            className={`group flex min-h-[4.5rem] w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${dragOver
+                ? 'border-brass-500 bg-brass-50 ring-2 ring-brass-500/30 dark:bg-brass-900/30'
+                : highlight
+                    ? 'border-brass-500/60 bg-white hover:border-brass-500 dark:bg-gray-900'
+                    : 'border-gray-200 bg-white hover:border-brass-500 dark:border-gray-700 dark:bg-gray-900'}`}
+        >
+            <FolderIcon className={`h-8 w-8 shrink-0 ${count ? 'text-brass-500' : 'text-gray-300 dark:text-gray-600'}`} />
+            <span className="min-w-0 flex-1">
+                <span className="block break-words text-sm font-semibold text-gray-900 dark:text-white">{title}</span>
+                <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
+                    {dragOver ? 'Solte para enviar aqui' : (subtitle ?? `${count || 0} arquivo(s)`)}
+                </span>
+                {note && !dragOver && <span className="mt-1 inline-block rounded-full bg-brass-50 px-2 py-0.5 text-[11px] font-semibold text-brass-700 dark:bg-brass-900/40 dark:text-brass-300">{note}</span>}
+            </span>
+            <ChevronRightIcon className="h-4 w-4 shrink-0 text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-brass-500 dark:text-gray-600" />
+        </button>
     );
 };
 
@@ -232,10 +250,8 @@ const PastaManager = () => {
     // --- ESTADO DO COMPONENTE ---
     const { empresaId } = useParams();
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
     const companySwitcherRef = useRef(null);
-    const [pastas, setPastas] = useState([]);
-    const [activeFolderGroup, setActiveFolderGroup] = useState('Constitutivos');
-    const [selectedPasta, setSelectedPasta] = useState(null);
     const [empresaNome, setEmpresaNome] = useState('');
     const [empresaCnpj, setEmpresaCnpj] = useState('');
     const [empresaEmail, setEmpresaEmail] = useState('');
@@ -245,15 +261,13 @@ const PastaManager = () => {
     const [loading, setLoading] = useState(true);
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState(null);
-    const [isRefreshingPasta, setIsRefreshingPasta] = useState(false);
-    const [targetUploadYear, setTargetUploadYear] = useState('');
-    const [targetUploadMonth, setTargetUploadMonth] = useState('');
+    const [isSyncing, setIsSyncing] = useState(false);
     const [documentTypes, setDocumentTypes] = useState([]);
     const [selectedDocumentType, setSelectedDocumentType] = useState('');
     const [pendingUploadFiles, setPendingUploadFiles] = useState([]);
     const [pendingUploadReasons, setPendingUploadReasons] = useState({});
+    const [pendingTarget, setPendingTarget] = useState(null);
     const [uploadNotice, setUploadNotice] = useState('');
-    const [pendingUploadFolder, setPendingUploadFolder] = useState('');
     const [showDocumentTypeModal, setShowDocumentTypeModal] = useState(false);
     const [showEmailModal, setShowEmailModal] = useState(false);
     const [emailDestinatario, setEmailDestinatario] = useState('');
@@ -267,6 +281,40 @@ const PastaManager = () => {
     const [showCompanySwitcher, setShowCompanySwitcher] = useState(false);
     const [loadingCompanies, setLoadingCompanies] = useState(true);
     const [activeCompanyIndex, setActiveCompanyIndex] = useState(0);
+    const [fileSearch, setFileSearch] = useState('');
+
+    // --- POSIÇÃO NO EXPLORADOR (fica na URL: ?pasta=Pessoal&ano=2026&mes=11) ---
+    const rawGroup = searchParams.get('pasta');
+    const group = groupNames.includes(rawGroup) ? rawGroup : null;
+    const rawYear = searchParams.get('ano') || '';
+    const periodicGroup = Boolean(group) && isPeriodicGroup(group);
+    const year = periodicGroup && (rawYear === UNDATED || /^\d{4}$/.test(rawYear)) ? rawYear : null;
+    const rawMonth = searchParams.get('mes') || '';
+    const month = year && year !== UNDATED && /^(0[1-9]|1[0-2])$/.test(rawMonth) ? rawMonth : null;
+    const level = !group ? 'root'
+        : !periodicGroup ? 'plain'
+            : year === UNDATED ? 'undated'
+                : month ? 'month'
+                    : year ? 'year' : 'years';
+    const currentTarget = useMemo(() => {
+        if (level === 'month') return { group, level, year, month };
+        if (level === 'year' && annualFoldersOf(group).length) return { group, level, year };
+        if (level === 'plain') return { group, level };
+        return null;
+    }, [level, group, year, month]);
+    const workPeriod = useMemo(() => getPreviousUploadPeriod(), []);
+
+    const openLocation = useCallback(({ group: nextGroup = null, year: nextYear = null, month: nextMonth = null } = {}) => {
+        const params = {};
+        if (nextGroup) params.pasta = nextGroup;
+        if (nextGroup && nextYear) params.ano = nextYear;
+        if (nextGroup && nextYear && nextMonth) params.mes = nextMonth;
+        setSearchParams(params);
+        setSelectedFiles([]);
+        setError(null);
+        setUploadNotice('');
+        setFileSearch('');
+    }, [setSearchParams]);
 
     const companyResults = useMemo(() => {
         const term = normalizeSearchText(companySearch);
@@ -283,26 +331,84 @@ const PastaManager = () => {
             .slice(0, 8);
     }, [companySearch, empresasDisponiveis, empresaId]);
 
-    const uploadDocumentTypes = useMemo(
-        // O tipo "Outro" (ilimitado) fica sempre no fim da lista.
-        () => documentTypes
-            .filter(type => type.folder_key === pendingUploadFolder)
-            .sort((left, right) => Number(Boolean(left.ilimitado)) - Number(Boolean(right.ilimitado))),
-        [documentTypes, pendingUploadFolder],
+    const allFiles = useMemo(() => pastaTypes.flatMap(tipo => arquivos[tipo] || []), [arquivos]);
+    const groupFiles = useMemo(
+        () => (group ? (pastaGroups[group] || []).flatMap(tipo => arquivos[tipo] || []) : []),
+        [arquivos, group],
     );
-    const selectedTypeIsUnlimited = useMemo(
-        () => Boolean(documentTypes.find(type => String(type.id) === String(selectedDocumentType))?.ilimitado),
+    const groupCount = useCallback(name => (pastaGroups[name] || []).reduce((total, tipo) => total + (arquivos[tipo]?.length || 0), 0), [arquivos]);
+    const yearsOfGroup = useMemo(() => {
+        if (!periodicGroup) return [];
+        const years = new Set([String(new Date().getFullYear()), workPeriod.year]);
+        groupFiles.forEach(file => {
+            if (pastaConfig[file.folder_key]?.period !== 'none' && /^\d{4}$/.test(String(file.ano || ''))) years.add(String(file.ano));
+        });
+        if (year && year !== UNDATED) years.add(year);
+        return [...years].sort((left, right) => Number(right) - Number(left));
+    }, [groupFiles, periodicGroup, workPeriod.year, year]);
+    const undatedFiles = useMemo(() => groupFiles.filter(isUndatedFile), [groupFiles]);
+    const countForYear = useCallback(
+        value => groupFiles.filter(file => pastaConfig[file.folder_key]?.period !== 'none' && String(file.ano) === value).length,
+        [groupFiles],
+    );
+    const countForMonth = useCallback(
+        (value, monthValue) => groupFiles.filter(file => pastaConfig[file.folder_key]?.period === 'monthly'
+            && String(file.ano) === value && padMonth(file.mes) === monthValue).length,
+        [groupFiles],
+    );
+    const sections = useMemo(() => {
+        if (level === 'month') {
+            return monthlyFoldersOf(group).map(tipo => ({
+                tipo,
+                files: (arquivos[tipo] || []).filter(file => String(file.ano) === year && padMonth(file.mes) === month),
+            }));
+        }
+        if (level === 'year') {
+            return annualFoldersOf(group).map(tipo => ({
+                tipo,
+                files: (arquivos[tipo] || []).filter(file => String(file.ano) === year),
+            }));
+        }
+        if (level === 'plain') return (pastaGroups[group] || []).map(tipo => ({ tipo, files: arquivos[tipo] || [] }));
+        if (level === 'undated') {
+            return (pastaGroups[group] || []).map(tipo => ({ tipo, files: (arquivos[tipo] || []).filter(isUndatedFile) }))
+                .filter(section => section.files.length);
+        }
+        return [];
+    }, [arquivos, group, level, month, year]);
+    const searchResults = useMemo(() => {
+        const term = normalizeSearchText(fileSearch);
+        if (!term) return [];
+        return allFiles.filter(file => normalizeSearchText(file.nome_arquivo).includes(term)).slice(0, 100);
+    }, [allFiles, fileSearch]);
+    const selectedHasXml = useMemo(
+        () => allFiles.some(file => selectedFiles.includes(file.id) && file.folder_key === 'fiscal_xml'),
+        [allFiles, selectedFiles],
+    );
+
+    // Tipos oferecidos na janela de classificação, agrupados por subpasta.
+    const uploadTypeGroups = useMemo(
+        () => foldersForTarget(pendingTarget).map(tipo => ({
+            tipo,
+            label: pastaConfig[tipo].label,
+            types: documentTypes
+                .filter(type => type.folder_key === tipo)
+                .sort((left, right) => Number(Boolean(left.ilimitado)) - Number(Boolean(right.ilimitado))),
+        })).filter(entry => entry.types.length),
+        [documentTypes, pendingTarget],
+    );
+    const selectedUploadType = useMemo(
+        () => documentTypes.find(type => String(type.id) === String(selectedDocumentType)),
         [documentTypes, selectedDocumentType],
     );
-    const replacementDocument = useMemo(
-        () => pendingUploadFolder === 'fiscal_xml' || selectedTypeIsUnlimited
-            ? undefined
-            : (arquivos[pendingUploadFolder] || []).find(
-                file => file.status === 'disponivel'
-                    && String(file.tipo_documento) === String(selectedDocumentType),
-            ),
-        [arquivos, pendingUploadFolder, selectedDocumentType, selectedTypeIsUnlimited],
-    );
+    const selectedTypeIsUnlimited = Boolean(selectedUploadType?.ilimitado);
+    const replacementDocument = useMemo(() => {
+        if (!selectedUploadType || selectedTypeIsUnlimited || selectedUploadType.folder_key === 'fiscal_xml' || !pendingTarget) return undefined;
+        return (arquivos[selectedUploadType.folder_key] || []).find(file => file.status === 'disponivel'
+            && String(file.tipo_documento) === String(selectedUploadType.id)
+            && (pendingTarget.level === 'plain' || (String(file.ano) === pendingTarget.year
+                && (pendingTarget.level !== 'month' || padMonth(file.mes) === pendingTarget.month))));
+    }, [arquivos, pendingTarget, selectedTypeIsUnlimited, selectedUploadType]);
 
     // --- LÓGICA DE DADOS E API ---
     const fetchData = useCallback(() => {
@@ -360,18 +466,19 @@ const PastaManager = () => {
         setActiveCompanyIndex(0);
     }, [companyResults.length, companySearch]);
 
+    // Troca de empresa mantendo a mesma pasta aberta (ex.: Pessoal › 11/2026).
     const handleCompanyChange = empresa => {
         setShowCompanySwitcher(false);
         setCompanySearch('');
-        setSelectedPasta(null);
         setSelectedFiles([]);
-        setActiveFolderGroup('Constitutivos');
         setArquivos({});
+        setError(null);
+        setUploadNotice('');
         setEmpresaNome(empresa.nome || '');
         setEmpresaCnpj(empresa.cnpj || '');
         setEmpresaEmail('');
         setEmpresaTelefone('');
-        navigate(`/empresas/${empresa.id}/pastas`);
+        navigate({ pathname: `/empresas/${empresa.id}/pastas`, search: searchParams.toString() ? `?${searchParams.toString()}` : '' });
     };
 
     const handleCompanySearchKeyDown = event => {
@@ -390,7 +497,6 @@ const PastaManager = () => {
     };
 
     useEffect(() => {
-        setPastas(pastaTypes.map(tipo => ({ tipo, id: tipo })));
         axiosInstance.get('/api/documentos-empresa/tipos/')
             .then(response => setDocumentTypes(Array.isArray(response.data) ? response.data : []))
             .catch(() => setDocumentTypes([]));
@@ -399,7 +505,7 @@ const PastaManager = () => {
 
     // Envia um arquivo por vez: dois envios simultâneos do mesmo tipo e
     // competência disputariam a substituição da versão atual.
-    // Cada item: { file, typeId, folderKey, ano?, mes? } (ano/mes vindos do nome).
+    // Cada item: { file, typeId, folderKey, ano?, mes? }.
     const uploadItems = useCallback(async (items) => {
         if (!empresaNome || !empresaCnpj) { alert('Aguarde os dados da empresa carregarem.'); return null; }
         setUploading(true);
@@ -414,15 +520,12 @@ const PastaManager = () => {
                 formData.append('empresa', empresaId);
                 formData.append('folder_key', item.folderKey);
                 formData.append('tipo_documento', item.typeId);
-
-                // Competência do nome do arquivo; senão o mês/ano selecionado ou o mês anterior.
                 if (periodFolderTypes.includes(item.folderKey)) {
-                    const previousUploadPeriod = getPreviousUploadPeriod();
-                    formData.append('mes', item.mes || targetUploadMonth || previousUploadPeriod.month);
-                    formData.append('ano', item.ano || targetUploadYear || previousUploadPeriod.year);
+                    formData.append('mes', item.mes || '');
+                    formData.append('ano', item.ano || '');
                 }
                 if (annualFolderTypes.includes(item.folderKey)) {
-                    formData.append('ano', item.ano || targetUploadYear || new Date().getFullYear().toString());
+                    formData.append('ano', item.ano || '');
                 }
                 try {
                     await axiosInstance.post('/api/documentos-empresa/', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
@@ -441,26 +544,24 @@ const PastaManager = () => {
         } finally {
             setUploading(false);
         }
-    }, [empresaNome, empresaCnpj, empresaId, targetUploadYear, targetUploadMonth, fetchData]);
+    }, [empresaNome, empresaCnpj, empresaId, fetchData]);
 
-    const openDocumentTypeModal = (files, pastaTipo, reasons = {}) => {
+    const openDocumentTypeModal = (files, target, reasons = {}) => {
         setPendingUploadFiles(files);
         setPendingUploadReasons(reasons);
-        setPendingUploadFolder(pastaTipo);
+        setPendingTarget(target);
         setSelectedDocumentType('');
         setShowDocumentTypeModal(true);
     };
 
-    // Pastas de Pessoal: Folha (CutePDF), FGTS (só números) e INSS (GUIA_DCTFWEB)
-    // são reconhecidos pelo nome e enviados direto; o resto pede o tipo.
-    const uploadPersonnelFiles = useCallback(async (acceptedFiles, pastaTipo) => {
-        setError(null);
-        setUploadNotice('');
+    // Pessoal: Folha (CutePDF), FGTS (só números) e INSS (GUIA_DCTFWEB) são
+    // reconhecidos pelo nome e enviados direto para o mês aberto; o resto pede o tipo.
+    const uploadPersonnelFiles = useCallback(async (files, target) => {
         let recognition;
         try {
             const response = await axiosInstance.post('/api/documentos-empresa/reconhecer-pessoal/', {
                 empresa_id: empresaId,
-                nomes: acceptedFiles.map(file => file.name),
+                nomes: files.map(file => file.name),
             });
             recognition = Array.isArray(response.data) ? response.data : [];
         } catch {
@@ -469,7 +570,7 @@ const PastaManager = () => {
         const recognized = [];
         const unrecognized = [];
         const reasons = {};
-        acceptedFiles.forEach((file, index) => {
+        files.forEach((file, index) => {
             const result = recognition[index];
             if (result?.tipo_documento) {
                 recognized.push({ file, result });
@@ -480,66 +581,74 @@ const PastaManager = () => {
         });
 
         if (recognized.length) {
-            const outcome = await uploadItems(recognized.map(({ file, result }) => ({
+            const items = recognized.map(({ file, result }) => ({
                 file,
                 typeId: String(result.tipo_documento),
                 folderKey: result.folder_key,
-                ano: result.ano,
-                mes: result.mes,
-            })));
+                // A guia DCTFWeb traz a competência no nome; ela prevalece.
+                ano: result.ano || target.year,
+                mes: result.mes || target.month,
+                typeName: result.tipo_nome,
+            }));
+            const outcome = await uploadItems(items);
             if (outcome?.sent.length) {
                 const byType = outcome.sent.reduce((acc, item) => {
-                    const name = recognized.find(entry => entry.file === item.file)?.result.tipo_nome;
-                    acc[name] = (acc[name] || 0) + 1;
+                    acc[item.typeName] = (acc[item.typeName] || 0) + 1;
                     return acc;
                 }, {});
                 const summary = Object.entries(byType).map(([name, count]) => `${name} (${count})`).join(', ');
-                setUploadNotice(`Reconhecidos e enviados: ${summary}.`);
+                const elsewhere = outcome.sent.filter(item => item.ano !== target.year || item.mes !== target.month)
+                    .map(item => `${item.file.name} é de ${item.mes}/${item.ano} e foi salvo nesse mês.`);
+                setUploadNotice([`Reconhecidos e enviados para ${describeTarget(target)}: ${summary}.`, ...elsewhere].join('\n'));
             }
         }
-        if (unrecognized.length) openDocumentTypeModal(unrecognized, pastaTipo, reasons);
+        if (unrecognized.length) openDocumentTypeModal(unrecognized, target, reasons);
     }, [empresaId, uploadItems]);
 
-    const requestDocumentType = useCallback(async (acceptedFiles, pastaTipo) => {
-        if (!acceptedFiles.length) return;
+    // Recebe arquivos soltos na área de envio ou sobre uma pasta do explorador.
+    const handleIncomingFiles = useCallback(async (files, target) => {
+        if (!files.length || !target) return;
         setUploadNotice('');
         setError(null);
-        if (pastaTipo === 'outros') {
-            const internalOtherType = documentTypes.find(
-                type => type.codigo === 'outro' && type.folder_key === 'outros',
-            );
+        if (target.group === 'Outros') {
+            const internalOtherType = documentTypes.find(type => type.codigo === 'outro' && type.folder_key === 'outros');
             if (!internalOtherType) {
                 setError('A configuração da pasta Outros não está disponível. Atualize a página e tente novamente.');
                 return;
             }
-            await uploadItems([{ file: acceptedFiles[0], typeId: String(internalOtherType.id), folderKey: pastaTipo }]);
+            const outcome = await uploadItems(files.map(file => ({ file, typeId: String(internalOtherType.id), folderKey: 'outros' })));
+            if (outcome?.sent.length) setUploadNotice(`${outcome.sent.length} arquivo(s) enviado(s) para Outros.`);
             return;
         }
-        if (isPersonnelFolder(pastaTipo)) {
-            await uploadPersonnelFiles(acceptedFiles, pastaTipo);
+        if (target.group === 'Pessoal' && target.level === 'month') {
+            await uploadPersonnelFiles(files, target);
             return;
         }
-        openDocumentTypeModal([acceptedFiles[0]], pastaTipo);
+        openDocumentTypeModal(files, target);
     }, [documentTypes, uploadItems, uploadPersonnelFiles]);
 
     const resetDocumentTypeModal = () => {
         setShowDocumentTypeModal(false);
         setPendingUploadFiles([]);
         setPendingUploadReasons({});
-        setPendingUploadFolder('');
+        setPendingTarget(null);
         setSelectedDocumentType('');
     };
 
     const handleDocumentTypeSubmit = async event => {
         event.preventDefault();
-        if (!selectedDocumentType || !pendingUploadFiles.length || !pendingUploadFolder) return;
-        const selectedType = documentTypes.find(type => String(type.id) === String(selectedDocumentType));
+        if (!selectedUploadType || !pendingUploadFiles.length || !pendingTarget) return;
         const outcome = await uploadItems(pendingUploadFiles.map(file => ({
             file,
-            typeId: selectedDocumentType,
-            folderKey: selectedType?.folder_key || pendingUploadFolder,
+            typeId: String(selectedUploadType.id),
+            folderKey: selectedUploadType.folder_key,
+            ano: pendingTarget.year,
+            mes: pendingTarget.month,
         })));
         if (!outcome) return;
+        if (outcome.sent.length) {
+            setUploadNotice(`${outcome.sent.length} arquivo(s) enviado(s) para ${describeTarget(pendingTarget)} como ${selectedUploadType.nome}.`);
+        }
         if (!outcome.failed.length) {
             resetDocumentTypeModal();
         } else {
@@ -553,46 +662,41 @@ const PastaManager = () => {
         resetDocumentTypeModal();
     };
 
-    // Hook do Dropzone funcional
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
-        onDrop: acceptedFiles => { if (selectedPasta) requestDocumentType(acceptedFiles, selectedPasta.tipo) },
+        onDrop: files => handleIncomingFiles(files, currentTarget),
         noKeyboard: true,
-        // Nas pastas de Pessoal é possível enviar vários arquivos de uma vez.
-        multiple: isPersonnelFolder(selectedPasta?.tipo),
+        multiple: true,
+        disabled: !currentTarget || uploading,
     });
-    
-    // --- HANDLERS DE INTERAÇÃO COM LÓGICA COMPLETA ---
+
+    // --- HANDLERS DE INTERAÇÃO ---
     const toggleFileSelection = (fileId) => setSelectedFiles(prev => prev.includes(fileId) ? prev.filter(id => id !== fileId) : [...prev, fileId]);
-    const handlePastaClick = (pasta) => {
-        setSelectedPasta(pasta); 
-        setSelectedFiles([]); 
-        setError(null);
-        setTargetUploadYear('');
-        setTargetUploadMonth('');
-        setSelectedDocumentType('');
+    const goUp = () => {
+        if (level === 'month') openLocation({ group, year });
+        else if (level === 'year' || level === 'undated') openLocation({ group });
+        else openLocation();
     };
 
-    const handleFolderGroupClick = (group) => {
-        setActiveFolderGroup(group);
-        setSelectedPasta(null);
-        setSelectedFiles([]);
+    // Sincroniza com a pasta de rede todas as subpastas da área aberta.
+    const handleSyncGroup = async () => {
+        if (!group) return;
+        setIsSyncing(true);
         setError(null);
-        setSelectedDocumentType('');
-    };
-
-    const handleRefreshSelectedPasta = async () => {
-        if (!selectedPasta) return;
-        setIsRefreshingPasta(true);
-        setError(null);
-        try {
-            const response = await axiosInstance.post('/api/documentos-empresa/sincronizar/', { empresa_id: empresaId, folder_key: selectedPasta.tipo });
-            alert(response.data.message || 'Pasta sincronizada com sucesso!');
-            fetchData();
-        } catch (err) {
-            alert(err.response?.data?.error || `Falha ao sincronizar a pasta.`);
-        } finally {
-            setIsRefreshingPasta(false);
+        setUploadNotice('');
+        const messages = [];
+        const failures = [];
+        for (const tipo of pastaGroups[group]) {
+            try {
+                const response = await axiosInstance.post('/api/documentos-empresa/sincronizar/', { empresa_id: empresaId, folder_key: tipo });
+                if (response.data?.message) messages.push(`${pastaConfig[tipo].label}: ${response.data.message}`);
+            } catch (err) {
+                failures.push(`• ${pastaConfig[tipo].label}: ${err.response?.data?.error || describeUploadError(err)}`);
+            }
         }
+        if (messages.length) setUploadNotice(`Sincronização de ${group} concluída.\n${messages.join('\n')}`);
+        if (failures.length) setError(`Não foi possível sincronizar:\n${failures.join('\n')}`);
+        fetchData();
+        setIsSyncing(false);
     };
 
     const handleRenameFile = async (file) => {
@@ -607,10 +711,10 @@ const PastaManager = () => {
             });
             setArquivos(prev => ({
                 ...prev,
-                [selectedPasta.tipo]: (prev[selectedPasta.tipo] || []).map(item => item.id === file.id ? response.data : item),
+                [file.folder_key]: (prev[file.folder_key] || []).map(item => item.id === file.id ? response.data : item),
             }));
         } catch (err) {
-            setError(err.response?.data?.error || 'Não foi possível renomear o arquivo.');
+            setError(`Não foi possível renomear "${file.nome_arquivo}": ${err.response?.data?.error || describeUploadError(err)}`);
         } finally {
             setFileOperationId(null);
         }
@@ -625,11 +729,11 @@ const PastaManager = () => {
             await axiosInstance.delete(`/api/documentos-empresa/${file.id}/`);
             setArquivos(prev => ({
                 ...prev,
-                [selectedPasta.tipo]: (prev[selectedPasta.tipo] || []).filter(item => item.id !== file.id),
+                [file.folder_key]: (prev[file.folder_key] || []).filter(item => item.id !== file.id),
             }));
             setSelectedFiles(prev => prev.filter(id => id !== file.id));
         } catch (err) {
-            setError(err.response?.data?.error || 'Não foi possível excluir o arquivo.');
+            setError(`Não foi possível excluir "${file.nome_arquivo}": ${err.response?.data?.error || describeUploadError(err)}`);
         } finally {
             setFileOperationId(null);
         }
@@ -648,7 +752,7 @@ const PastaManager = () => {
         setSendingEmail(true);
         axiosInstance.post(`/api/enviar-email/`, {
             empresa_id: empresaId,
-            tipo_pasta: selectedPasta.tipo,
+            tipo_pasta: ALL_COMPANY_FOLDERS,
             file_ids: selectedFiles,
             email_destinatario: destinatario,
         })
@@ -660,7 +764,7 @@ const PastaManager = () => {
             .catch(err => alert(`Erro: ${err.response?.data?.error || 'Falha ao enviar email.'}`))
             .finally(() => setSendingEmail(false));
     };
-    
+
     const handleWhatsAppClick = () => {
         if (selectedFiles.length === 0) { alert('Selecione ao menos um arquivo.'); return; }
         setWhatsAppDestinatario(formatBrazilianPhone(empresaTelefone));
@@ -675,7 +779,7 @@ const PastaManager = () => {
         axiosInstance.post(`/api/enviar-documentos-whatsapp/`, {
             empresa_id: empresaId,
             file_ids: selectedFiles,
-            tipo_pasta: selectedPasta.tipo,
+            tipo_pasta: ALL_COMPANY_FOLDERS,
             telefone_destinatario: `55${phoneDigits}`,
         })
             .then(res => {
@@ -689,6 +793,52 @@ const PastaManager = () => {
             .catch(err => alert(`Erro: ${err.response?.data?.error || 'Falha ao enviar por WhatsApp.'}`))
             .finally(() => setSendingWhatsApp(false));
     };
+
+    const renderFileList = (files, { showLocation = false, emptyMessage = 'Nenhum arquivo.' } = {}) => (
+        files.length === 0
+            ? <p className="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">{emptyMessage}</p>
+            : (
+                <ul className="space-y-0.5">
+                    {files.map(file => (
+                        <FileRow
+                            key={file.id}
+                            file={file}
+                            selected={selectedFiles.includes(file.id)}
+                            onToggle={toggleFileSelection}
+                            onRename={handleRenameFile}
+                            onDelete={handleDeleteFile}
+                            busy={fileOperationId === file.id}
+                            showLocation={showLocation}
+                            onOpenLocation={item => openLocation(fileLocationParams(item))}
+                        />
+                    ))}
+                </ul>
+            )
+    );
+
+    const renderSections = () => sections.map(section => (
+        <div key={section.tipo} className="rounded-lg border border-gray-200 dark:border-gray-800">
+            <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-2.5 dark:border-gray-800 dark:bg-gray-900/60">
+                <h4 className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200">
+                    <FolderIcon className="h-4 w-4 text-brass-600 dark:text-brass-400" />
+                    {pastaConfig[section.tipo].label === group ? 'Arquivos' : pastaConfig[section.tipo].label}
+                </h4>
+                <span className="rounded-full bg-gray-200/70 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-300">{section.files.length}</span>
+            </div>
+            <div className="p-1.5">{renderFileList(section.files, { emptyMessage: 'Pasta vazia.' })}</div>
+        </div>
+    ));
+
+    const breadcrumb = [
+        { label: 'Pastas', onClick: () => openLocation() },
+        ...(group ? [{ label: group, onClick: () => openLocation({ group }) }] : []),
+        ...(year ? [{ label: year === UNDATED ? 'Sem período' : year, onClick: () => openLocation({ group, year }) }] : []),
+        ...(month ? [{ label: MONTH_LABELS[Number(month) - 1], onClick: () => openLocation({ group, year, month }) }] : []),
+    ];
+    const otherYearOptions = useMemo(() => {
+        const current = new Date().getFullYear();
+        return Array.from({ length: 12 }, (_, index) => String(current + 1 - index)).filter(value => !yearsOfGroup.includes(value));
+    }, [yearsOfGroup]);
 
     // --- RENDERIZAÇÃO DO COMPONENTE ---
     return (
@@ -787,135 +937,202 @@ const PastaManager = () => {
                 </div>
             </section>
 
-            <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                <div className="flex items-center justify-between gap-3">
-                    <div>
-                        <h2 className="text-xs font-bold text-gray-500 dark:text-gray-400">Pastas gerais</h2>
-                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Escolha uma área para visualizar suas subpastas.</p>
-                    </div>
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
-                    {Object.entries(pastaGroups).map(([group, tipos]) => {
-                        const fileCount = tipos.reduce((total, tipo) => total + (arquivos[tipo]?.length || 0), 0);
-                        const active = activeFolderGroup === group;
-                        return (
-                            <button key={group} onClick={() => handleFolderGroupClick(group)} className={`flex min-h-20 items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${active ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-slate-100 dark:bg-slate-100 dark:text-slate-950' : 'border-gray-200 bg-gray-50 hover:border-brass-500 hover:bg-white dark:border-gray-700 dark:bg-gray-800/60 dark:hover:bg-gray-800'}`}>
-                                <FolderIcon className={`h-7 w-7 shrink-0 ${active ? 'text-current' : 'text-brass-500'}`} />
-                                <span className="min-w-0">
-                                    <span className="block truncate text-sm font-semibold">{group}</span>
-                                    <span className={`mt-0.5 block text-xs ${active ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'}`}>{fileCount} arquivo(s)</span>
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-
-                <div className="mt-5 border-t border-gray-200 pt-4 dark:border-gray-800">
-                    <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Subpastas de {activeFolderGroup}</h3>
-                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                        {(pastaGroups[activeFolderGroup] || []).map(tipo => {
-                            const pasta = pastas.find(item => item.tipo === tipo) || { tipo, id: tipo };
-                            const active = selectedPasta?.id === pasta.id;
+            <section className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
+                {/* Árvore lateral: áreas e, na área aberta, seus anos. */}
+                <nav aria-label="Pastas da empresa" className="h-fit rounded-lg border border-gray-200 bg-white p-2 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                    <button type="button" onClick={() => openLocation()} className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-semibold transition ${level === 'root' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800'}`}>
+                        <HomeIcon className="h-4 w-4" /> Todas as pastas
+                    </button>
+                    <ul className="mt-1 space-y-0.5">
+                        {groupNames.map(name => {
+                            const active = group === name;
                             return (
-                                <motion.button key={pasta.id} onClick={() => handlePastaClick(pasta)} whileHover={{ x: 2 }} className={`flex items-center justify-between rounded-lg border px-4 py-3 text-left transition ${active ? 'border-brass-500 bg-brass-50 text-brass-900 dark:bg-brass-900/30 dark:text-brass-100' : 'border-gray-200 bg-white hover:border-brass-500 dark:border-gray-700 dark:bg-gray-900'}`}>
-                                    <span className="flex min-w-0 items-center gap-3">
-                                        <FolderIcon className="h-5 w-5 shrink-0 text-brass-600 dark:text-brass-400" />
-                                        <span className="truncate text-sm font-semibold">{pastaConfig[tipo].label}</span>
-                                    </span>
-                                    <span className="ml-3 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-300">{arquivos[tipo]?.length || 0}</span>
-                                </motion.button>
+                                <li key={name}>
+                                    <button type="button" onClick={() => openLocation({ group: name })} className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition ${active ? 'bg-brass-50 font-semibold text-brass-900 dark:bg-brass-900/30 dark:text-brass-100' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800'}`}>
+                                        <FolderIcon className="h-4 w-4 shrink-0 text-brass-600 dark:text-brass-400" />
+                                        <span className="min-w-0 flex-1 truncate">{name}</span>
+                                        <span className="text-xs text-gray-500 dark:text-gray-400">{groupCount(name)}</span>
+                                    </button>
+                                    {active && periodicGroup && (
+                                        <ul className="ml-5 mt-0.5 space-y-0.5 border-l border-gray-200 pl-2 dark:border-gray-700">
+                                            {yearsOfGroup.map(value => (
+                                                <li key={value}>
+                                                    <button type="button" onClick={() => openLocation({ group: name, year: value })} className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm transition ${year === value ? 'font-semibold text-brass-700 dark:text-brass-300' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'}`}>
+                                                        <span>{value}</span>
+                                                        <span className="text-xs text-gray-400">{countForYear(value) || ''}</span>
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </li>
                             );
                         })}
-                    </div>
-                </div>
-            </section>
+                    </ul>
+                </nav>
 
-            <AnimatePresence mode="wait">
-                {selectedPasta && (
-                <motion.div key={selectedPasta.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.3 }}>
-                    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                        <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                            <div><p className="text-xs font-bold text-brass-600 dark:text-brass-400">{pastaConfig[selectedPasta.tipo]?.group}</p><h3 className="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{pastaConfig[selectedPasta.tipo]?.label || selectedPasta.tipo.replace(/_/g, ' ')}</h3></div>
-                            <button onClick={handleRefreshSelectedPasta} disabled={isRefreshingPasta} className="p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors" title="Sincronizar Pasta">
-                                {isRefreshingPasta ? <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> : <ArrowPathIcon className="h-5 w-5" />}
+                <div className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                    {/* Barra de endereço do explorador */}
+                    <div className="flex flex-col gap-3 border-b border-gray-200 p-3 dark:border-gray-800 sm:flex-row sm:items-center">
+                        <div className="flex min-w-0 flex-1 items-center gap-1">
+                            <button type="button" onClick={goUp} disabled={level === 'root'} title="Voltar um nível" aria-label="Voltar um nível" className="rounded-md p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-gray-800">
+                                <ArrowLeftIcon className="h-4 w-4" />
                             </button>
+                            <ol className="flex min-w-0 flex-wrap items-center gap-0.5 text-sm">
+                                {breadcrumb.map((crumb, index) => (
+                                    <li key={crumb.label} className="flex items-center gap-0.5">
+                                        {index > 0 && <ChevronRightIcon className="h-3.5 w-3.5 text-gray-400" />}
+                                        <button type="button" onClick={crumb.onClick} className={`rounded px-1.5 py-1 ${index === breadcrumb.length - 1 ? 'font-semibold text-gray-950 dark:text-white' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white'}`}>
+                                            {crumb.label}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ol>
                         </div>
-                        
-                        <div className="p-4 sm:p-6">
-                            {error && (
-                                <div role="alert" className="mb-4 whitespace-pre-line break-words rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-300">
-                                    {error}
-                                </div>
-                            )}
-                            {uploadNotice && (
-                                <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-300">
-                                    {uploadNotice}
-                                </div>
-                            )}
-                            {([...periodFolderTypes, ...annualFolderTypes].includes(selectedPasta.tipo)) && (
-                                <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700">
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Período para Upload (Opcional)</label>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        {periodFolderTypes.includes(selectedPasta.tipo) && <select value={targetUploadMonth} onChange={(e) => setTargetUploadMonth(e.target.value)} className="w-full p-3 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-indigo-500">
-                                            <option value="">Mês Anterior</option>
-                                            {monthOrder.map((month, index) => <option key={index} value={(index + 1).toString().padStart(2, '0')}>{month.charAt(0).toUpperCase() + month.slice(1)}</option>)}
-                                        </select>}
-                                        <select value={targetUploadYear} onChange={(e) => setTargetUploadYear(e.target.value)} className="w-full p-3 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-indigo-500">
-                                            <option value="">Ano do Mês Anterior</option>
-                                            {[...Array(5)].map((_, i) => <option key={i} value={new Date().getFullYear() - i}>{new Date().getFullYear() - i}</option>)}
-                                        </select>
-                                    </div>
-                                </div>
-                            )}
-                            <div {...getRootProps()} className={`cursor-pointer rounded-lg border border-dashed p-8 text-center transition-all ${isDragActive ? 'border-brass-500 bg-brass-50 dark:bg-brass-900/20' : 'border-gray-300 hover:border-brass-500 dark:border-gray-700'}`}>
-                                <input {...getInputProps()}/>
-                                <div className="flex flex-col items-center text-gray-500 dark:text-gray-400">
-                                    <ArrowUpOnSquareIcon className="mx-auto h-10 w-10 mb-2"/>
-                                    <p className="font-semibold">{uploading ? 'Enviando...' : (isDragActive ? 'Solte os arquivos...' : 'Arraste ou clique para selecionar')}</p>
-                                    {isPersonnelFolder(selectedPasta.tipo) && (
-                                        <p className="mt-1 text-xs">Vários arquivos de uma vez. Folha (CutePDF), FGTS e guia DCTFWeb (INSS) são reconhecidos automaticamente.</p>
-                                    )}
-                                </div>
+                        <div className="flex items-center gap-2">
+                            <div className="relative sm:w-64">
+                                <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                                <input type="search" value={fileSearch} onChange={event => setFileSearch(event.target.value)} placeholder="Buscar arquivo na empresa" aria-label="Buscar arquivo na empresa" className="h-9 w-full rounded-md border border-gray-200 bg-gray-50 pl-8 pr-2 text-sm outline-none focus:border-brass-500 focus:bg-white focus:ring-2 focus:ring-amber-100 dark:border-gray-700 dark:bg-gray-950 dark:text-white" />
                             </div>
+                            {group && (
+                                <button type="button" onClick={handleSyncGroup} disabled={isSyncing} title={`Sincronizar ${group} com a pasta de rede`} aria-label={`Sincronizar ${group} com a pasta de rede`} className="rounded-md p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800">
+                                    <ArrowPathIcon className={`h-5 w-5 ${isSyncing ? 'animate-spin' : ''}`} />
+                                </button>
+                            )}
                         </div>
+                    </div>
 
-                        {selectedFiles.length > 0 && (
-                            <div className="p-4 bg-gray-50 dark:bg-gray-900/50 border-y border-gray-200 dark:border-gray-700 flex items-center gap-2">
-                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{selectedFiles.length} arquivo(s) selecionado(s)</span>
-                                <div className="flex-grow"></div>
-                                <button onClick={handleEmailClick} disabled={loading || uploading} className="flex items-center gap-2 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-950"><EnvelopeIcon className="h-4 w-4"/> Enviar por e-mail</button>
-                                <button onClick={handleWhatsAppClick} disabled={loading || uploading || selectedPasta.tipo === 'fiscal_xml'} className="flex items-center gap-2 px-3 py-2 text-sm bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50"><ChatBubbleBottomCenterTextIcon className="h-4 w-4"/> Enviar WhatsApp</button>
+                    <div className="space-y-4 p-4 sm:p-5">
+                        {error && (
+                            <div role="alert" className="whitespace-pre-line break-words rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-300">
+                                {error}
+                            </div>
+                        )}
+                        {uploadNotice && (
+                            <div role="status" className="whitespace-pre-line break-words rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-300">
+                                {uploadNotice}
                             </div>
                         )}
 
-                        <div className="p-2 sm:p-4">
-                            {loading ? <p className="text-center py-10 text-gray-500 dark:text-gray-400">Carregando...</p> : 
+                        {selectedFiles.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900/50">
+                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{selectedFiles.length} arquivo(s) selecionado(s)</span>
+                                <button type="button" onClick={() => setSelectedFiles([])} className="text-xs font-semibold text-gray-500 hover:underline dark:text-gray-400">Limpar</button>
+                                <div className="flex-grow"></div>
+                                <button onClick={handleEmailClick} disabled={loading || uploading} className="flex items-center gap-2 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-950"><EnvelopeIcon className="h-4 w-4"/> Enviar por e-mail</button>
+                                <button onClick={handleWhatsAppClick} disabled={loading || uploading || selectedHasXml} title={selectedHasXml ? 'Arquivos XML não podem ser enviados por WhatsApp' : undefined} className="flex items-center gap-2 rounded-md bg-green-600 px-3 py-2 text-sm text-white hover:bg-green-700 disabled:opacity-50"><ChatBubbleBottomCenterTextIcon className="h-4 w-4"/> Enviar WhatsApp</button>
+                            </div>
+                        )}
+
+                        {loading && allFiles.length === 0 ? (
+                            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                                {[...Array(6)].map((_, index) => <div key={index} className="h-[4.5rem] animate-pulse rounded-lg bg-gray-100 dark:bg-gray-800" />)}
+                            </div>
+                        ) : fileSearch.trim() ? (
+                            <div>
+                                <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
+                                    {searchResults.length === 100 ? 'Primeiros 100 resultados' : `${searchResults.length} resultado(s)`} para “{fileSearch.trim()}”
+                                </h3>
+                                {renderFileList(searchResults, { showLocation: true, emptyMessage: 'Nenhum arquivo encontrado nesta empresa.' })}
+                            </div>
+                        ) : (
                             <>
-                                {(!arquivos[selectedPasta.tipo] || arquivos[selectedPasta.tipo].length === 0) ? 
-                                    <p className="text-center py-10 text-gray-500 dark:text-gray-400">Nenhum arquivo nesta pasta.</p> :
-                                    (periodFolderTypes.includes(selectedPasta.tipo)) ? (
-                                        <YearMonthAccordion files={arquivos[selectedPasta.tipo]} selectedFiles={selectedFiles} toggleFileSelection={toggleFileSelection} folderType={selectedPasta.tipo} onRename={handleRenameFile} onDelete={handleDeleteFile} fileOperationId={fileOperationId} />
-                                    ) : (
-                                        <ul className="space-y-1">{(arquivos[selectedPasta.tipo]).map(file => (
-                                            <li key={file.id} className="flex items-center space-x-3 p-3 text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-md">
-                                                <input type="checkbox" checked={selectedFiles.includes(file.id)} onChange={() => toggleFileSelection(file.id)} className="form-checkbox h-4 w-4 rounded bg-gray-200 dark:bg-gray-600 border-gray-300 dark:border-gray-500 text-indigo-600 focus:ring-indigo-500" />
-                                                <DocumentTextIcon className="h-6 w-6 text-gray-400 dark:text-gray-500 flex-shrink-0" />
-                                                <span className="flex-grow truncate" title={file.nome_arquivo}>{file.nome_arquivo}</span>
-                                                {file.status === 'substituido' && (<span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">Histórico</span>)}
-                                                {['pessoal_guias', 'fiscal_guias'].includes(selectedPasta.tipo) && (<span className={`text-xs px-2 py-0.5 font-semibold rounded-full ${file.entregue ? 'bg-green-100 text-green-800 dark:bg-green-800/60 dark:text-green-200' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-800/60 dark:text-yellow-200'}`}>{file.entregue ? 'Entregue' : 'Pendente'}</span>)}
-                                                <FileActions file={file} folderType={selectedPasta.tipo} onRename={handleRenameFile} onDelete={handleDeleteFile} busy={fileOperationId === file.id} />
-                                            </li>
-                                        ))}</ul>
-                                    )
-                                }
+                                {level === 'root' && (
+                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                                        {groupNames.map(name => (
+                                            <ExplorerTile key={name} title={name} count={groupCount(name)} onClick={() => openLocation({ group: name })} />
+                                        ))}
+                                    </div>
+                                )}
+
+                                {level === 'years' && (
+                                    <>
+                                        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+                                            {yearsOfGroup.map(value => (
+                                                <ExplorerTile
+                                                    key={value}
+                                                    title={value}
+                                                    count={countForYear(value)}
+                                                    note={value === workPeriod.year ? 'Mês de trabalho' : undefined}
+                                                    onClick={() => openLocation({ group, year: value })}
+                                                />
+                                            ))}
+                                            {undatedFiles.length > 0 && (
+                                                <ExplorerTile title="Sem período" subtitle={`${undatedFiles.length} arquivo(s) sem mês/ano`} count={undatedFiles.length} onClick={() => openLocation({ group, year: UNDATED })} />
+                                            )}
+                                        </div>
+                                        {otherYearOptions.length > 0 && (
+                                            <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                                                Abrir outro ano:
+                                                <select value="" onChange={event => event.target.value && openLocation({ group, year: event.target.value })} className="rounded-md border border-gray-200 bg-white px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-950">
+                                                    <option value="">Escolha…</option>
+                                                    {otherYearOptions.map(value => <option key={value} value={value}>{value}</option>)}
+                                                </select>
+                                            </label>
+                                        )}
+                                    </>
+                                )}
+
+                                {level === 'year' && (
+                                    <>
+                                        <div>
+                                            <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Abra um mês, ou arraste arquivos direto sobre ele para enviar.</p>
+                                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                                                {MONTH_LABELS.map((label, index) => {
+                                                    const value = padMonth(index + 1);
+                                                    const isWorkMonth = year === workPeriod.year && value === workPeriod.month;
+                                                    return (
+                                                        <ExplorerTile
+                                                            key={value}
+                                                            title={label}
+                                                            count={countForMonth(year, value)}
+                                                            highlight={isWorkMonth}
+                                                            note={isWorkMonth ? 'Mês de trabalho' : undefined}
+                                                            onClick={() => openLocation({ group, year, month: value })}
+                                                            onDropFiles={files => handleIncomingFiles(files, { group, level: 'month', year, month: value })}
+                                                        />
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                        {annualFoldersOf(group).length > 0 && (
+                                            <div className="space-y-3 border-t border-gray-200 pt-4 dark:border-gray-800">
+                                                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Arquivos anuais de {year}</h3>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+
+                                {currentTarget && (
+                                    <div {...getRootProps()} className={`cursor-pointer rounded-lg border border-dashed p-6 text-center transition-all ${isDragActive ? 'border-brass-500 bg-brass-50 dark:bg-brass-900/20' : 'border-gray-300 hover:border-brass-500 dark:border-gray-700'}`}>
+                                        <input {...getInputProps()} />
+                                        <div className="flex flex-col items-center text-gray-500 dark:text-gray-400">
+                                            <ArrowUpOnSquareIcon className="mb-2 h-9 w-9" />
+                                            <p className="font-semibold">
+                                                {uploading ? 'Enviando...' : isDragActive ? `Solte para salvar em ${describeTarget(currentTarget)}` : `Arraste ou clique para enviar para ${describeTarget(currentTarget)}`}
+                                            </p>
+                                            <p className="mt-1 text-xs">
+                                                {currentTarget.group === 'Pessoal' && currentTarget.level === 'month'
+                                                    ? 'Vários arquivos de uma vez. Folha (CutePDF), FGTS e guia DCTFWeb (INSS) são reconhecidos automaticamente.'
+                                                    : 'Vários arquivos de uma vez; o tipo é perguntado antes de salvar.'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {['month', 'year', 'plain', 'undated'].includes(level) && (
+                                    <div className="space-y-3">
+                                        {level === 'undated' && (
+                                            <p className="text-sm text-gray-600 dark:text-gray-300">Estes arquivos estão em pastas mensais ou anuais, mas não têm mês/ano registrado.</p>
+                                        )}
+                                        {renderSections()}
+                                    </div>
+                                )}
                             </>
-                            }
-                        </div>
+                        )}
                     </div>
-                </motion.div>
-                )}
-            </AnimatePresence>
+                </div>
+            </section>
 
             <AnimatePresence>
                 {showDocumentTypeModal && (
@@ -936,7 +1153,7 @@ const PastaManager = () => {
                         >
                             <div className="flex items-start justify-between border-b border-gray-200 p-5 dark:border-gray-800">
                                 <div>
-                                    <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Classificar documento</p>
+                                    <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Enviar para {describeTarget(pendingTarget)}</p>
                                     <h2 className="mt-1 text-xl font-semibold text-gray-950 dark:text-white">
                                         {pendingUploadFiles.length > 1 ? `Qual é o tipo destes ${pendingUploadFiles.length} arquivos?` : 'Qual é o tipo deste arquivo?'}
                                     </h2>
@@ -974,12 +1191,18 @@ const PastaManager = () => {
                                         className="w-full rounded-md border border-gray-300 bg-white p-3 text-gray-900 outline-none focus:border-brass-500 focus:ring-2 focus:ring-amber-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                                     >
                                         <option value="">Selecione o tipo correto</option>
-                                        {uploadDocumentTypes.map(type => <option key={type.id} value={type.id}>{type.nome}</option>)}
+                                        {uploadTypeGroups.length > 1
+                                            ? uploadTypeGroups.map(entry => (
+                                                <optgroup key={entry.tipo} label={entry.label}>
+                                                    {entry.types.map(type => <option key={type.id} value={type.id}>{type.nome}</option>)}
+                                                </optgroup>
+                                            ))
+                                            : uploadTypeGroups.flatMap(entry => entry.types).map(type => <option key={type.id} value={type.id}>{type.nome}</option>)}
                                     </select>
                                 </div>
                                 <p className="text-xs text-gray-500 dark:text-gray-400">
                                     {selectedTypeIsUnlimited
-                                        ? 'Documentos do tipo "Outro" não substituem nenhum arquivo e aparecem no aplicativo com o nome do arquivo nesta pasta.'
+                                        ? `Documentos do tipo "Outro" não substituem nenhum arquivo${selectedUploadType ? ` e ficam em ${pastaConfig[selectedUploadType.folder_key]?.label}` : ''}; no aplicativo aparecem com o nome do arquivo.`
                                         : 'O aplicativo usará esta classificação; o nome do arquivo não será usado para descobrir o tipo.'}
                                 </p>
                                 {replacementDocument && (
