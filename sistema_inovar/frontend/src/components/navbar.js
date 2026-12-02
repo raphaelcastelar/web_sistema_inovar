@@ -139,50 +139,65 @@ const Navbar = () => {
             <Link
                 to={item.to}
                 onClick={closeMobileMenu}
-                className={`group relative flex h-8 items-center gap-2 overflow-hidden rounded-md p-2 text-sm font-medium transition-all ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`group relative flex h-8 items-center gap-2.5 rounded-md pl-3 pr-2 text-[13px] transition-colors ${
                     isActive
-                        ? 'border border-blue-400/20 bg-gradient-to-r from-blue-600/60 to-blue-400/15 text-white shadow-sm shadow-blue-950/20'
-                        : 'text-slate-300 hover:bg-slate-700/45 hover:text-white'
+                        ? 'bg-white/[0.07] font-semibold text-white'
+                        : 'font-medium text-slate-200/75 hover:bg-white/[0.04] hover:text-white'
                 }`}
             >
-                <Icon className={`h-4 w-4 flex-shrink-0 ${isActive ? 'text-slate-100' : 'text-slate-400 group-hover:text-slate-200'}`} />
+                {/* Filete de latão: a "luz" que marca onde o usuário está. */}
+                <span
+                    aria-hidden="true"
+                    className={`absolute inset-y-1.5 left-0 w-[2px] rounded-full transition-opacity ${
+                        isActive ? 'bg-brass-400 opacity-100 shadow-[0_0_10px_1px_rgba(196,154,76,0.55)]' : 'opacity-0'
+                    }`}
+                />
+                <Icon className={`h-4 w-4 flex-shrink-0 ${isActive ? 'text-brass-300' : 'text-slate-300/60 group-hover:text-slate-100'}`} />
                 <span className="min-w-0 flex-1 truncate">{item.text}</span>
             </Link>
         );
     };
 
     const sidebar = (
-        <aside className="flex h-full w-64 flex-col overflow-hidden bg-[#0f1c29] text-white shadow-xl">
-            <div className="flex min-h-16 flex-shrink-0 items-center border-b border-white/8 px-3 py-3">
+        <aside className="relative flex h-full w-64 flex-col overflow-hidden bg-slate-950 text-white">
+            {/* Luz da cúpula: brilho quente que desce do topo e some antes do menu. */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_70%_60%_at_30%_0%,rgba(196,154,76,0.16),transparent_70%)]"
+            />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-px bg-white/[0.06]" />
+
+            <div className="relative flex min-h-16 flex-shrink-0 items-center px-4 pb-2 pt-4">
                 <img
                     src={LogoContabilidade}
-                    alt="Sistema Inovar"
-                    className="block h-auto max-h-20 w-[10.25rem] object-contain object-left"
+                    alt="Inovar Contabilidade"
+                    className="block h-auto max-h-16 w-[8.5rem] object-contain object-left"
                 />
             </div>
 
-            <nav className="navbar-scroll flex-1 space-y-2 overflow-y-auto px-2 py-2">
+            <nav aria-label="Menu principal" className="navbar-scroll relative flex-1 overflow-y-auto px-3 pb-3">
                 {visibleNavigationSections.map((section) => {
-                    const SectionIcon = section.icon;
                     const isOpen = openSections[section.title];
                     const hasActiveItem = section.items.some((item) => isItemActive(location.pathname, item));
+                    const sectionId = `menu-secao-${section.title.toLowerCase()}`;
 
                     return (
-                        <section key={section.title} className="rounded-lg p-2">
+                        <section key={section.title} className="border-t border-white/[0.06] py-2 first:border-t-0">
                             <button
                                 type="button"
                                 onClick={() => toggleSection(section.title)}
-                                className={`mb-1 flex h-8 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-slate-700/45 ${
-                                    hasActiveItem ? 'text-white' : 'text-slate-400'
+                                className={`flex h-7 w-full items-center gap-2 rounded-md px-3 text-left text-xs font-semibold transition-colors hover:text-white ${
+                                    hasActiveItem ? 'text-brass-200' : 'text-slate-300/55'
                                 }`}
                                 aria-expanded={Boolean(isOpen)}
+                                aria-controls={sectionId}
                             >
-                                <SectionIcon className="h-4 w-4 flex-shrink-0 text-slate-400" />
-                                <span className="min-w-0 flex-1 truncate text-xs font-medium uppercase tracking-[0.12em]">{section.title}</span>
-                                <ChevronDownIcon className={`h-4 w-4 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                                <span className="min-w-0 flex-1 truncate">{section.title}</span>
+                                <ChevronDownIcon className={`h-3.5 w-3.5 flex-shrink-0 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
                             </button>
                             {isOpen && (
-                                <div className="space-y-1">
+                                <div id={sectionId} className="mt-0.5 space-y-px">
                                     {section.items.map((item) => (
                                         <NavLink key={item.to} item={item} />
                                     ))}
@@ -193,24 +208,23 @@ const Navbar = () => {
                 })}
             </nav>
 
-            <div className="flex-shrink-0 border-t border-white/8 p-2">
-                <div className="rounded-lg border border-slate-700/70 bg-slate-800/35 p-2">
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-slate-600/70 bg-[#0f1c29] text-sm font-bold text-slate-200">
-                            {userInitials}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-[11px] leading-tight text-slate-400">Usuário ativo</p>
-                            <p className="truncate text-sm font-semibold leading-5 text-white">{userDisplayName}</p>
-                        </div>
-                        <ThemeToggle />
+            <div className="relative flex-shrink-0 border-t border-white/[0.07] px-3 py-3">
+                <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-brass-200 ring-1 ring-brass-400/40">
+                        {userInitials}
                     </div>
+                    <p className="min-w-0 flex-1 truncate text-sm font-semibold text-white" title={userDisplayName}>
+                        {userDisplayName}
+                    </p>
+                    <ThemeToggle />
                     <button
+                        type="button"
                         onClick={handleLogout}
-                        className="mt-2 flex h-8 w-full items-center justify-center gap-2 rounded-md text-sm font-medium text-slate-300 transition-colors hover:bg-red-500/15 hover:text-white"
+                        className="flex h-7 w-7 items-center justify-center rounded-md text-slate-300/70 transition-colors hover:bg-white/10 hover:text-white"
+                        title="Sair do sistema"
+                        aria-label="Sair do sistema"
                     >
                         <ArrowLeftOnRectangleIcon className="h-4 w-4" />
-                        <span>Sair</span>
                     </button>
                 </div>
             </div>
@@ -223,22 +237,16 @@ const Navbar = () => {
                 {sidebar}
             </div>
 
-            <header className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between border-b border-gray-200 bg-white/95 px-4 shadow-sm backdrop-blur dark:border-gray-800 dark:bg-gray-950/95 lg:hidden">
+            <header className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between gap-3 bg-slate-950 px-3 text-white lg:hidden">
                 <button
                     type="button"
                     onClick={() => setIsMobileOpen(true)}
-                    className="rounded-lg p-2 text-gray-700 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-800"
+                    className="rounded-md p-2 text-slate-200 hover:bg-white/10"
                     aria-label="Abrir menu"
                 >
                     <Bars3Icon className="h-6 w-6" />
                 </button>
-                <div className="flex items-center gap-2">
-                    <img src={LogoContabilidade} alt="Sistema Inovar" className="h-9 w-9 rounded-md object-contain" />
-                    <div className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-gray-900 dark:text-white">Sistema Inovar</span>
-                        <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{userDisplayName}</span>
-                    </div>
-                </div>
+                <img src={LogoContabilidade} alt="Inovar Contabilidade" className="h-10 w-auto object-contain" />
                 <ThemeToggle />
             </header>
 
@@ -246,7 +254,7 @@ const Navbar = () => {
                 <div className="fixed inset-0 z-50 lg:hidden">
                     <button
                         type="button"
-                        className="absolute inset-0 bg-black/60"
+                        className="absolute inset-0 bg-gray-950/60"
                         onClick={closeMobileMenu}
                         aria-label="Fechar menu"
                     />
@@ -255,7 +263,7 @@ const Navbar = () => {
                         <button
                             type="button"
                             onClick={closeMobileMenu}
-                            className="absolute right-3 top-3 rounded-lg bg-white/10 p-2 text-white hover:bg-white/20"
+                            className="absolute right-3 top-3 rounded-md bg-white/10 p-2 text-white hover:bg-white/20"
                             aria-label="Fechar menu"
                         >
                             <XMarkIcon className="h-5 w-5" />

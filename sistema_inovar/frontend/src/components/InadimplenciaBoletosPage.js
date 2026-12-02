@@ -125,7 +125,7 @@ const StatTile = ({ icon: Icon, label, value, detail }) => (
   <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">{label}</p>
+        <p className="text-xs font-bold text-gray-500 dark:text-gray-400">{label}</p>
         <p className="mt-3 text-2xl font-bold text-gray-950 dark:text-white">{value}</p>
       </div>
       <div className="rounded-md bg-rose-100 p-2.5 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
@@ -411,8 +411,8 @@ const InadimplenciaBoletosPage = () => {
     <div className="w-full max-w-none space-y-5 px-0 py-2 text-gray-900 dark:text-gray-100 sm:space-y-6 sm:py-4">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-rose-500">Financeiro</p>
-          <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Inadimplencia de boletos</h1>
+          <p className="text-xs font-bold text-rose-500">Financeiro</p>
+          <h1 className="mt-2 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">Inadimplencia de boletos</h1>
           <p className="mt-2 max-w-3xl text-sm text-gray-600 dark:text-gray-400">
             Acompanhe os boletos vencidos do ano, entenda a concentracao por mes e envie cobrancas por periodo.
           </p>
@@ -482,7 +482,7 @@ const InadimplenciaBoletosPage = () => {
             <h2 className="text-base font-bold text-gray-950 dark:text-white">Mapa mensal da inadimplencia</h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">Clique em um mes para abrir a carteira vencida daquele periodo.</p>
           </div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Vencimento no ano {selectedYear}</p>
+          <p className="text-xs font-semibold text-gray-400">Vencimento no ano {selectedYear}</p>
         </div>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
@@ -520,7 +520,7 @@ const InadimplenciaBoletosPage = () => {
       <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
         <div className="flex flex-col gap-4 border-b border-gray-200 p-4 dark:border-gray-800 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-rose-500">Periodo selecionado</p>
+            <p className="text-xs font-bold text-rose-500">Periodo selecionado</p>
             <h2 className="mt-1 text-xl font-bold text-gray-950 dark:text-white">
               {selectedMonthSummary?.label || '-'} de {selectedYear}
             </h2>
@@ -653,7 +653,7 @@ const InadimplenciaBoletosPage = () => {
 
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="bg-gray-50 text-xs font-bold uppercase tracking-[0.12em] text-gray-500 dark:bg-gray-950/50 dark:text-gray-400">
+            <thead className="bg-gray-50 text-xs font-bold text-gray-500 dark:bg-gray-950/50 dark:text-gray-400">
               <tr>
                 <th className="w-12 px-4 py-3 text-left"></th>
                 <th className="px-4 py-3 text-left">Empresa</th>

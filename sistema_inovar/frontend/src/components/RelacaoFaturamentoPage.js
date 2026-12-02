@@ -130,7 +130,7 @@ const emptyEmpresaData = {
 const createEmptyEmpresaData = () => ({ ...emptyEmpresaData });
 
 const inputClass = 'w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 transition focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:focus:ring-slate-500/20';
-const labelClass = 'mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
+const labelClass = 'mb-1 block text-xs font-semibold text-gray-500 dark:text-gray-400';
 const sectionClass = 'rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900';
 
 const RelacaoFaturamentoPage = () => {
@@ -458,8 +458,8 @@ th { background: #e5e7eb; }
 
             <div className="print-hidden flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                 <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Financeiro</p>
-                    <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Relação de Faturamento</h1>
+                    <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Financeiro</p>
+                    <h1 className="mt-2 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">Relação de Faturamento</h1>
                     <p className="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400">Modelo coringa</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -743,10 +743,10 @@ th { background: #e5e7eb; }
                     <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
                         <thead className="bg-slate-50 dark:bg-slate-900">
                             <tr>
-                                <th className="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-500">Mês / Ano</th>
-                                <th className="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-500">Faturamento</th>
-                                <th className="px-3 py-2 text-right text-xs font-semibold uppercase text-gray-500">À vista</th>
-                                <th className="px-3 py-2 text-right text-xs font-semibold uppercase text-gray-500">À prazo</th>
+                                <th className="px-3 py-2 text-left text-xs font-semibold text-gray-500">Mês / Ano</th>
+                                <th className="px-3 py-2 text-left text-xs font-semibold text-gray-500">Faturamento</th>
+                                <th className="px-3 py-2 text-right text-xs font-semibold text-gray-500">À vista</th>
+                                <th className="px-3 py-2 text-right text-xs font-semibold text-gray-500">À prazo</th>
                                 <th className="w-14 px-3 py-2"></th>
                             </tr>
                         </thead>
@@ -782,7 +782,7 @@ th { background: #e5e7eb; }
                 <div className="flex items-start justify-between gap-4">
                     <img src={LogoContabilidade} alt="Inovar Contabilidade" className="report-logo h-auto w-32 object-contain" />
                     <div className="text-right">
-                        <div className="text-sm font-semibold uppercase">{mode}</div>
+                        <div className="text-sm font-semibold ">{mode}</div>
                         <div className="mt-6 text-sm">{localidade}, {issueDateText}</div>
                     </div>
                 </div>
@@ -791,45 +791,45 @@ th { background: #e5e7eb; }
 
                 <div className="grid grid-cols-1 gap-3 border border-gray-950 p-4 text-sm md:grid-cols-4">
                     <div className="md:col-span-3">
-                        <div className="report-label text-xs font-bold uppercase">Empresa</div>
+                        <div className="report-label text-xs font-bold ">Empresa</div>
                         <div className="min-h-7 border-b border-gray-950 py-1">{empresaData.nome}</div>
                     </div>
                     <div>
-                        <div className="report-label text-xs font-bold uppercase">CNPJ</div>
+                        <div className="report-label text-xs font-bold ">CNPJ</div>
                         <div className="min-h-7 border-b border-gray-950 py-1">{empresaData.cnpj}</div>
                     </div>
                     <div>
-                        <div className="report-label text-xs font-bold uppercase">Inscrição Estadual</div>
+                        <div className="report-label text-xs font-bold ">Inscrição Estadual</div>
                         <div className="min-h-7 border-b border-gray-950 py-1">{empresaData.inscricaoEstadual}</div>
                     </div>
                     <div className="md:col-span-2">
-                        <div className="report-label text-xs font-bold uppercase">Logradouro</div>
+                        <div className="report-label text-xs font-bold ">Logradouro</div>
                         <div className="min-h-7 border-b border-gray-950 py-1">{empresaData.endereco}</div>
                     </div>
                     <div>
-                        <div className="report-label text-xs font-bold uppercase">Número</div>
+                        <div className="report-label text-xs font-bold ">Número</div>
                         <div className="min-h-7 border-b border-gray-950 py-1">{empresaData.numero}</div>
                     </div>
                     <div>
-                        <div className="report-label text-xs font-bold uppercase">Bairro</div>
+                        <div className="report-label text-xs font-bold ">Bairro</div>
                         <div className="min-h-7 border-b border-gray-950 py-1">{empresaData.bairro}</div>
                     </div>
                     <div>
-                        <div className="report-label text-xs font-bold uppercase">Município</div>
+                        <div className="report-label text-xs font-bold ">Município</div>
                         <div className="min-h-7 border-b border-gray-950 py-1">{empresaData.cidade}</div>
                     </div>
                     <div>
-                        <div className="report-label text-xs font-bold uppercase">Estado</div>
+                        <div className="report-label text-xs font-bold ">Estado</div>
                         <div className="min-h-7 border-b border-gray-950 py-1">{empresaData.uf}</div>
                     </div>
                     <div>
-                        <div className="report-label text-xs font-bold uppercase">CEP</div>
+                        <div className="report-label text-xs font-bold ">CEP</div>
                         <div className="min-h-7 border-b border-gray-950 py-1">{empresaData.cep}</div>
                     </div>
                 </div>
 
                 <div className="mt-5 border border-gray-950 p-4 text-sm">
-                    <div className="report-label mb-2 text-xs font-bold uppercase">Regime Tributário</div>
+                    <div className="report-label mb-2 text-xs font-bold ">Regime Tributário</div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
                         {taxRegimes.map((regime) => (
                             <div key={regime} className="flex items-center gap-2">
@@ -844,15 +844,15 @@ th { background: #e5e7eb; }
 
                 <div className="mt-5 grid grid-cols-1 gap-4 text-sm md:grid-cols-3">
                     <div className="border border-gray-950 p-3">
-                        <div className="report-label text-xs font-bold uppercase">Faturamento Total - Últimos 12 Meses</div>
+                        <div className="report-label text-xs font-bold ">Faturamento Total - Últimos 12 Meses</div>
                         <div className="mt-1 text-lg font-bold">{formatCurrency(totals.total)}</div>
                     </div>
                     <div className="border border-gray-950 p-3">
-                        <div className="report-label text-xs font-bold uppercase">Período de Apuração</div>
+                        <div className="report-label text-xs font-bold ">Período de Apuração</div>
                         <div className="mt-1 font-semibold">{apuracao}</div>
                     </div>
                     <div className="border border-gray-950 p-3">
-                        <div className="report-label text-xs font-bold uppercase">Prazo Médio</div>
+                        <div className="report-label text-xs font-bold ">Prazo Médio</div>
                         <div className="mt-1 font-semibold">{prazoMedio}</div>
                     </div>
                 </div>
@@ -890,15 +890,15 @@ th { background: #e5e7eb; }
                     <div className="mb-3 font-semibold">Percentuais do total do faturamento a prazo, anual, no mercado interno em:</div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div>
-                            <div className="report-label text-xs font-bold uppercase">Cartões de Crédito</div>
+                            <div className="report-label text-xs font-bold ">Cartões de Crédito</div>
                             <div className="border-b border-gray-950 py-1">{formatNumber(cartoesCredito)}%</div>
                         </div>
                         <div>
-                            <div className="report-label text-xs font-bold uppercase">Cheques</div>
+                            <div className="report-label text-xs font-bold ">Cheques</div>
                             <div className="border-b border-gray-950 py-1">{formatNumber(cheques)}%</div>
                         </div>
                         <div>
-                            <div className="report-label text-xs font-bold uppercase">Duplicatas</div>
+                            <div className="report-label text-xs font-bold ">Duplicatas</div>
                             <div className="border-b border-gray-950 py-1">{formatNumber(duplicatas)}%</div>
                         </div>
                     </div>

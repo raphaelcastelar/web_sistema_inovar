@@ -1,14 +1,13 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance';
-import { motion } from 'framer-motion';
-import { UserIcon, LockClosedIcon, EyeIcon, EyeSlashIcon, ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
+import { EyeIcon, EyeSlashIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline';
 import LogoContabilidade from '../assets/logo_contabilidade.png';
 
-// Importe e configure o fundo de partículas
-import Particles from "@tsparticles/react"; // <-- NOME CORRETO
-import { loadSlim } from "@tsparticles/slim";
-import particlesConfig from '../config/particlesConfig'; // Vamos criar este arquivo
+const inputClass =
+    'h-11 w-full rounded-md border border-gray-300 bg-white px-3 text-[15px] text-gray-900 shadow-sm transition-colors ' +
+    'placeholder:text-gray-400 focus:border-brass-500 focus:outline-none focus:ring-2 focus:ring-brass-500/25 ' +
+    'dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100';
 
 const LoginPage = () => {
     const [username, setUsername] = useState('');
@@ -17,11 +16,6 @@ const LoginPage = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const navigate = useNavigate();
-
-    // Configuração do tsparticles
-    const particlesInit = useCallback(async (engine) => {
-        await loadSlim(engine);
-    }, []);
 
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -33,110 +27,119 @@ const LoginPage = () => {
                 username: username,
                 password: password,
             });
-            
+
             localStorage.setItem('authTokens', JSON.stringify(response.data));
             navigate('/');
             window.location.reload();
-            
         } catch (err) {
-            console.error("Erro no login:", err.response?.data);
-            setError('Usuário ou senha inválidos. Tente novamente.');
+            console.error('Erro no login:', err.response?.data);
+            setError(
+                err.response
+                    ? 'Usuário ou senha incorretos. Confira os dados e tente de novo.'
+                    : 'O servidor não respondeu. Verifique sua conexão e tente de novo.'
+            );
         } finally {
             setLoading(false);
         }
     };
-    
-    // Variantes para animação escalonada com Framer Motion
-    const containerVariants = {
-        hidden: { opacity: 0 },
-        visible: {
-            opacity: 1,
-            transition: { staggerChildren: 0.1 }
-        }
-    };
-    const itemVariants = {
-        hidden: { y: 20, opacity: 0 },
-        visible: { y: 0, opacity: 1 }
-    };
 
     return (
-        <div className="relative flex items-center justify-center min-h-screen bg-slate-900 overflow-hidden">
-            {/* Componente de Partículas para o fundo animado */}
-            <Particles
-                id="tsparticles"
-                init={particlesInit}
-                options={particlesConfig}
-                className="absolute inset-0 z-0"
-            />
-            
-            {/* Card de Login com efeito Glassmorphism */}
-            <motion.div 
-                variants={containerVariants}
-                initial="hidden"
-                animate="visible"
-                className="relative z-10 w-full max-w-md p-8 space-y-6 bg-gray-800/60 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-700"
-            >
-                <motion.div variants={itemVariants} className="flex flex-col items-center">
-                    <img src={LogoContabilidade} alt="Logo da Contabilidade" className="w-32 h-auto mb-4"/>
-                    <h2 className="text-3xl font-bold text-center text-white">Bem-Vindo(a) de Volta</h2>
-                    <p className="text-md text-center text-gray-400">Acesse sua conta para continuar</p>
-                </motion.div>
+        <div className="grid min-h-screen bg-gray-100 dark:bg-gray-950 lg:grid-cols-[minmax(22rem,5fr)_7fr]">
+            {/* Cúpula: a marca e a luz que desce sobre o formulário. */}
+            <section className="relative flex flex-col justify-between overflow-hidden bg-slate-950 px-6 py-8 text-white sm:px-10 lg:py-12">
+                <div
+                    aria-hidden="true"
+                    className="login-lamp pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_35%_0%,rgba(196,154,76,0.22),transparent_70%)]"
+                />
+                <img
+                    src={LogoContabilidade}
+                    alt="Inovar Contabilidade"
+                    className="relative h-auto w-36 object-contain object-left lg:w-44"
+                />
+                <div className="relative mt-10 hidden max-w-sm lg:block">
+                    <p className="text-2xl font-semibold leading-snug tracking-tight text-white">
+                        Empresas, obrigações fiscais, honorários e tarefas do escritório em um só lugar.
+                    </p>
+                    <p className="mt-4 text-sm leading-relaxed text-slate-200/70">
+                        Acesso restrito à equipe Inovar. Use o mesmo usuário de sempre.
+                    </p>
+                </div>
+            </section>
 
-                <form onSubmit={handleLogin} className="mt-8 space-y-6">
-                    <motion.div variants={itemVariants} className="relative">
-                        <UserIcon className="h-5 w-5 text-gray-400 absolute top-1/2 left-4 transform -translate-y-1/2" />
-                        <input
-                            id="username"
-                            type="text"
-                            autoComplete="username"
-                            required
-                            className="w-full p-3 pl-12 bg-gray-700/50 text-white rounded-md border border-gray-600 focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-300"
-                            placeholder="Nome de Usuário"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                        />
-                    </motion.div>
+            <section className="flex items-start justify-center px-6 py-12 sm:items-center sm:px-10">
+                <form onSubmit={handleLogin} className="w-full max-w-sm">
+                    <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">
+                        Entrar no Sistema Inovar
+                    </h1>
+                    <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
+                        Informe seu usuário e senha.
+                    </p>
 
-                    <motion.div variants={itemVariants} className="relative">
-                        <LockClosedIcon className="h-5 w-5 text-gray-400 absolute top-1/2 left-4 transform -translate-y-1/2" />
-                        <input
-                            id="password"
-                            type={showPassword ? "text" : "password"}
-                            autoComplete="current-password"
-                            required
-                            className="w-full p-3 pl-12 pr-12 bg-gray-700/50 text-white rounded-md border border-gray-600 focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-300"
-                            placeholder="Senha"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                        />
-                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute top-1/2 right-4 transform -translate-y-1/2 text-gray-400 hover:text-gray-200">
-                            {showPassword ? <EyeSlashIcon className="h-5 w-5"/> : <EyeIcon className="h-5 w-5"/>}
-                        </button>
-                    </motion.div>
+                    <div className="mt-8 space-y-5">
+                        <div>
+                            <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Usuário
+                            </label>
+                            <input
+                                id="username"
+                                type="text"
+                                autoComplete="username"
+                                autoFocus
+                                required
+                                className={inputClass}
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value)}
+                            />
+                        </div>
 
-                    {error && <motion.p variants={itemVariants} className="text-sm text-red-400 text-center">{error}</motion.p>}
+                        <div>
+                            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Senha
+                            </label>
+                            <div className="relative">
+                                <input
+                                    id="password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    autoComplete="current-password"
+                                    required
+                                    className={`${inputClass} pr-11`}
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                                >
+                                    {showPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
 
-                    <motion.div variants={itemVariants}>
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full flex justify-center items-center gap-2 px-6 py-3 bg-indigo-600 text-white font-semibold rounded-md hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-indigo-500 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {loading ? (
-                                <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                            ) : (
-                                <>
-                                    Entrar
-                                    <ArrowRightOnRectangleIcon className="h-5 w-5"/>
-                                </>
-                            )}
-                        </button>
-                    </motion.div>
+                    {error && (
+                        <p role="alert" className="mt-5 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
+                            <ExclamationCircleIcon className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                            {error}
+                        </p>
+                    )}
+
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="mt-8 flex h-11 w-full items-center justify-center gap-2 rounded-md bg-slate-900 text-[15px] font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-wait disabled:opacity-70 dark:bg-brass-400 dark:text-gray-950 dark:hover:bg-brass-300"
+                    >
+                        {loading && (
+                            <svg className="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                            </svg>
+                        )}
+                        {loading ? 'Entrando…' : 'Entrar'}
+                    </button>
                 </form>
-            </motion.div>
+            </section>
         </div>
     );
 };

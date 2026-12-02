@@ -5,23 +5,85 @@
 
 
 
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@layer base {
+  :root {
+    color-scheme: light;
+    --ink: theme('colors.gray.900');
+    --paper: theme('colors.gray.100');
+    --brass: theme('colors.brass.500');
+  }
+
+  .dark {
+    color-scheme: dark;
+    --ink: theme('colors.gray.100');
+    --paper: theme('colors.gray.950');
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: theme('fontFamily.sans');
+    font-feature-settings: 'ss01' on;
+    color: var(--ink);
+    background-color: var(--paper);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Valores, datas, CNPJs e contagens alinham coluna a coluna, como num livro-razão. */
+  table,
+  input,
+  select,
+  .tabular-nums,
+  [class*='font-mono'] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: theme('colors.brass.200');
+    color: theme('colors.gray.950');
+  }
+
+  /* Foco de teclado sempre visível, no tom latão. */
+  :focus-visible {
+    outline: 2px solid theme('colors.brass.500');
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline-offset: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
 /* Barra de rolagem discreta do menu lateral. */
 .navbar-scroll {
-  scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
+  scrollbar-color: rgba(180, 137, 58, 0.35) transparent;
   scrollbar-width: thin;
 }
 
@@ -35,11 +97,11 @@ code {
 
 .navbar-scroll::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background-color: rgba(148, 163, 184, 0.28);
+  background-color: rgba(220, 226, 223, 0.18);
 }
 
 .navbar-scroll:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(148, 163, 184, 0.48);
+  background-color: rgba(180, 137, 58, 0.55);
 }
 
 /* Cadastro de empresas: acompanha a linguagem visual das demais telas do sistema. */
@@ -48,21 +110,21 @@ code {
   .company-form-shell aside,
   .company-form-shell form > div > div:last-child {
     border-radius: 0.5rem;
-    border-color: rgb(229 231 235);
+    border-color: theme('colors.gray.200');
     background-color: white;
   }
 
   .company-form-shell input:not([type='checkbox']):not([type='color']),
   .company-form-shell select {
     border-radius: 0.375rem;
-    border-color: rgb(229 231 235);
+    border-color: theme('colors.gray.200');
     background-color: white;
   }
 
   .company-form-shell input:not([type='checkbox']):not([type='color']):focus,
   .company-form-shell select:focus {
-    border-color: rgb(148 163 184);
-    --tw-ring-color: rgb(226 232 240);
+    border-color: theme('colors.brass.500');
+    --tw-ring-color: theme('colors.brass.100');
   }
 
   .company-form-shell button {
@@ -70,20 +132,20 @@ code {
   }
 
   .company-form-shell button[class*='bg-indigo-600'] {
-    background-color: rgb(15 23 42);
+    background-color: theme('colors.slate.900');
   }
 
   .company-form-shell button[class*='bg-indigo-600']:hover {
-    background-color: rgb(30 41 59);
+    background-color: theme('colors.slate.800');
   }
 
   .company-form-shell aside button[class*='bg-indigo-600'] {
-    background-color: rgb(15 23 42);
+    background-color: theme('colors.slate.900');
   }
 
   .company-form-shell [class*='text-indigo-'],
   .company-form-shell [class*='text-indigo-'] svg {
-    color: rgb(71 85 105);
+    color: theme('colors.slate.700');
   }
 
   .company-form-shell aside button[class*='bg-indigo-600'],
@@ -94,34 +156,44 @@ code {
   }
 
   .company-form-shell [class*='border-indigo-'] {
-    border-color: rgb(148 163 184);
+    border-color: theme('colors.brass.500');
   }
 
   .company-form-shell [class*='bg-indigo-50'] {
-    background-color: rgb(248 250 252);
+    background-color: theme('colors.gray.50');
   }
 
   .dark .company-form-shell section,
   .dark .company-form-shell aside,
   .dark .company-form-shell form > div > div:last-child {
-    border-color: rgb(31 41 55);
-    background-color: rgb(17 24 39);
+    border-color: theme('colors.gray.800');
+    background-color: theme('colors.gray.900');
   }
 
   .dark .company-form-shell input:not([type='checkbox']):not([type='color']),
   .dark .company-form-shell select {
-    border-color: rgb(55 65 81);
-    background-color: rgb(31 41 55);
+    border-color: theme('colors.gray.700');
+    background-color: theme('colors.gray.800');
   }
 
   .dark .company-form-shell button[class*='bg-indigo-600'],
   .dark .company-form-shell aside button[class*='bg-indigo-600'] {
-    background-color: rgb(241 245 249);
-    color: rgb(2 6 23);
+    background-color: theme('colors.slate.100');
+    color: theme('colors.slate.950');
   }
 
   .dark .company-form-shell aside button[class*='bg-indigo-600'] span,
   .dark .company-form-shell aside button[class*='bg-indigo-600'] svg {
-    color: rgb(2 6 23);
+    color: theme('colors.slate.950');
   }
+}
+
+/* Login: a luz da cúpula acende uma única vez ao abrir a tela. */
+@keyframes login-lamp-on {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.login-lamp {
+  animation: login-lamp-on 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
 }

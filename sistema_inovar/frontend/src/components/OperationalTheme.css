@@ -2,16 +2,17 @@
 .io-page,
 .cal-page,
 .tasks-page {
-  --op-ink: #111827;
-  --op-strong: #030712;
-  --op-muted: #6b7280;
-  --op-soft: #f9fafb;
-  --op-soft-strong: #f3f4f6;
-  --op-line: #e5e7eb;
-  --op-primary: #0f172a;
-  --op-primary-hover: #1e293b;
-  --op-accent: #c49a61;
-  --op-accent-soft: #faf7f2;
+  --op-ink: #18201E;
+  --op-strong: #0D1312;
+  --op-muted: #66736E;
+  --op-soft: #F6F8F7;
+  --op-soft-strong: #EEF1EF;
+  --op-line: #DCE2DF;
+  --op-primary: #0F3B36;
+  --op-primary-hover: #194640;
+  --op-accent: #B4893A;
+  --op-accent-soft: #FAF5EA;
+  --op-accent-text: #946F2C;
   --io-navy: var(--op-primary);
   --io-blue: var(--op-primary);
   --io-line: var(--op-line);
@@ -25,15 +26,14 @@
   --task-line: var(--op-line);
   --task-blue: var(--op-primary);
   color: var(--op-ink);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Public Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .io-hero h1,
 .cal-hero h1,
 .tasks-hero h1 {
   color: var(--op-strong);
-  font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: -.025em;
 }
 
@@ -43,7 +43,7 @@
 .cal-period > div > span,
 .cal-day-panel header span,
 .cal-list article > header span {
-  color: var(--op-accent);
+  color: var(--op-accent-text);
 }
 
 .io-hero,
@@ -62,7 +62,7 @@
 .tasks-shortcuts button {
   border-color: var(--op-line);
   background: #fff;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  box-shadow: 0 1px 2px rgb(13 19 18 / 5%);
 }
 
 .io-hero__icon,
@@ -106,8 +106,8 @@
 .tasks-filters select,
 .tasks-actions__editor input,
 .tasks-actions__editor select {
-  border-color: #d1d5db;
-  color: #374151;
+  border-color: #C3CCC8;
+  color: #3A4441;
   background: #fff;
 }
 
@@ -121,7 +121,7 @@
 .tasks-filters select:focus {
   border-color: var(--op-accent);
   outline: 0;
-  box-shadow: 0 0 0 3px rgb(196 154 97 / 16%);
+  box-shadow: 0 0 0 3px rgb(180 137 58 / 16%);
 }
 
 .io-summary__icon,
@@ -129,7 +129,7 @@
 .tasks-toolbar > button.active,
 .cal-clear,
 .cal-refresh {
-  color: #475569;
+  color: #4C5854;
   background: var(--op-soft-strong);
 }
 
@@ -141,7 +141,7 @@
 .cal-list article > header b,
 .tasks-toolbar > button b,
 .tasks-group__header b {
-  color: #475569;
+  color: #4C5854;
   background: var(--op-soft-strong);
 }
 
@@ -157,7 +157,7 @@
 }
 
 .io-dot {
-  box-shadow: 0 0 0 4px rgb(196 154 97 / 15%);
+  box-shadow: 0 0 0 4px rgb(180 137 58 / 15%);
 }
 
 .io-attention__cards button,
@@ -165,7 +165,7 @@
 .io-team > div > button,
 .cal-day-panel > div > button {
   border-color: var(--op-line);
-  color: #374151;
+  color: #3A4441;
   background: var(--op-soft);
 }
 
@@ -173,17 +173,17 @@
 .tasks-shortcuts button.active {
   border-color: var(--op-accent);
   background: var(--op-accent-soft);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  box-shadow: 0 1px 2px rgb(13 19 18 / 5%);
 }
 
 .io-attention__cards strong {
-  color: #334155;
+  color: #3A4441;
 }
 
 .io-table th,
 .cal-weekdays,
 .cal-time__header {
-  color: #6b7280;
+  color: #66736E;
   background: var(--op-soft);
 }
 
@@ -209,25 +209,25 @@
 
 .io-focus > section {
   background: var(--op-primary);
-  box-shadow: 0 10px 25px rgb(15 23 42 / 18%);
+  box-shadow: 0 10px 25px rgb(13 19 18 / 18%);
 }
 
 .io-focus section.io-load {
   border-color: var(--op-line);
-  color: #374151;
+  color: #3A4441;
   background: #fff;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  box-shadow: 0 1px 2px rgb(13 19 18 / 5%);
 }
 
 .io-event,
 .cal-event--blue {
-  --event: #64748b;
-  --event-bg: #f1f5f9;
-  --event-text: #334155;
-  border-color: #cbd5e1;
-  border-left-color: #64748b;
-  color: #334155;
-  background: #f1f5f9;
+  --event: #66736E;
+  --event-bg: #EEF1EF;
+  --event-text: #3A4441;
+  border-color: #C3CCC8;
+  border-left-color: #66736E;
+  color: #3A4441;
+  background: #EEF1EF;
 }
 
 .cal-views,
@@ -237,14 +237,14 @@
 
 .cal-views button,
 .tasks-scope button {
-  color: #64748b;
+  color: #66736E;
 }
 
 .cal-views button.active,
 .tasks-scope button.active {
   color: #fff;
   background: var(--op-primary);
-  box-shadow: 0 2px 5px rgb(15 23 42 / 16%);
+  box-shadow: 0 2px 5px rgb(13 19 18 / 16%);
 }
 
 .cal-day:hover,
@@ -255,7 +255,7 @@
 
 .cal-day.selected {
   background: var(--op-accent-soft);
-  box-shadow: inset 0 0 0 2px rgb(196 154 97 / 45%);
+  box-shadow: inset 0 0 0 2px rgb(180 137 58 / 45%);
 }
 
 .cal-day > button.today {
@@ -264,7 +264,7 @@
 }
 
 .tasks-shortcuts button::before {
-  background: #94a3b8;
+  background: #8E9A95;
 }
 
 .tasks-shortcuts button.active::before {
@@ -273,7 +273,7 @@
 
 .tasks-toolbar > button.active {
   border-color: var(--op-accent);
-  color: #475569;
+  color: #4C5854;
 }
 
 .tasks-toolbar > button b,
@@ -281,12 +281,12 @@
 .tasks-tags em,
 .cal-saving,
 .io-block button {
-  color: #475569;
+  color: #4C5854;
   background: var(--op-soft-strong);
 }
 
 .tasks-tags em {
-  border: 1px solid #e5e7eb;
+  border: 1px solid #DCE2DF;
 }
 
 .cal-saving {
@@ -294,15 +294,15 @@
 }
 
 .tasks-state.is-em_andamento {
-  color: #475569;
-  border-color: #cbd5e1;
-  background: #f1f5f9;
+  color: #4C5854;
+  border-color: #C3CCC8;
+  background: #EEF1EF;
 }
 
 .tasks-actions__buttons button:hover,
 .tasks-actions__buttons button.active {
   border-color: var(--op-accent);
-  color: #475569;
+  color: #4C5854;
   background: var(--op-accent-soft);
 }
 
@@ -351,21 +351,22 @@
 
 .io-modal header span,
 .io-details header span {
-  color: var(--op-accent);
+  color: var(--op-accent-text);
 }
 
 .dark .io-page,
 .dark .cal-page,
 .dark .tasks-page {
-  --op-ink: #f3f4f6;
+  --op-ink: #EEF1EF;
   --op-strong: #fff;
-  --op-muted: #9ca3af;
-  --op-soft: #111827;
-  --op-soft-strong: #1f2937;
-  --op-line: #1f2937;
-  --op-primary: #f1f5f9;
-  --op-primary-hover: #e2e8f0;
-  --op-accent-soft: rgb(196 154 97 / 10%);
+  --op-muted: #8E9A95;
+  --op-soft: #18201E;
+  --op-soft-strong: #252E2C;
+  --op-line: #252E2C;
+  --op-primary: #EEF1EF;
+  --op-primary-hover: #DCE2DF;
+  --op-accent-soft: rgb(180 137 58 / 10%);
+  --op-accent-text: #D4B06A;
   color: var(--op-ink);
 }
 
@@ -388,7 +389,7 @@
 .dark .io-details,
 .dark .tasks-actions__editor {
   border-color: var(--op-line);
-  background: #111827;
+  background: #18201E;
   box-shadow: none;
 }
 
@@ -401,8 +402,8 @@
 .dark .tasks-hero > button,
 .dark .tasks-scope button.active,
 .dark .cal-views button.active {
-  color: #020617;
-  background: #f1f5f9;
+  color: #082522;
+  background: #EEF1EF;
 }
 
 .dark .io-filters select,
@@ -422,9 +423,9 @@
 .dark .tasks-actions__buttons button,
 .dark .tasks-actions__editor input,
 .dark .tasks-actions__editor select {
-  border-color: #374151;
-  color: #e5e7eb;
-  background: #1f2937;
+  border-color: #3A4441;
+  color: #DCE2DF;
+  background: #252E2C;
 }
 
 .dark .tasks-toolbar > button b,
@@ -432,9 +433,9 @@
 .dark .tasks-tags em,
 .dark .cal-saving,
 .dark .io-block button {
-  border-color: #374151;
-  color: #d1d5db;
-  background: #1f2937;
+  border-color: #3A4441;
+  color: #C3CCC8;
+  background: #252E2C;
 }
 
 .dark .io-attention__cards button,
@@ -443,9 +444,9 @@
 .dark .cal-day-panel > div > button,
 .dark .cal-day,
 .dark .cal-time__column > button {
-  border-color: #1f2937;
-  color: #e5e7eb;
-  background: #111827;
+  border-color: #252E2C;
+  color: #DCE2DF;
+  background: #18201E;
 }
 
 .dark .io-attention__cards button.active,
@@ -460,35 +461,35 @@
 .dark .cal-time__header,
 .dark .cal-views,
 .dark .tasks-scope {
-  background: #1f2937;
+  background: #252E2C;
 }
 
 .dark .io-focus > section {
-  color: #111827;
-  background: #f1f5f9;
+  color: #18201E;
+  background: #EEF1EF;
 }
 
 .dark .io-focus section p {
-  color: #475569;
+  color: #4C5854;
 }
 
 .dark .io-focus footer button {
-  border-color: rgb(15 23 42 / 20%);
-  color: #0f172a;
-  background: rgb(15 23 42 / 7%);
+  border-color: rgb(13 19 18 / 20%);
+  color: #0F3B36;
+  background: rgb(13 19 18 / 7%);
 }
 
 .dark .io-focus section.io-load {
-  color: #e5e7eb;
-  background: #111827;
+  color: #DCE2DF;
+  background: #18201E;
 }
 
 .dark .io-event,
 .dark .cal-event--blue {
-  border-color: #475569;
-  border-left-color: #94a3b8;
-  color: #e2e8f0;
-  background: #1e293b;
+  border-color: #4C5854;
+  border-left-color: #8E9A95;
+  color: #DCE2DF;
+  background: #194640;
 }
 
 @media (max-width: 600px) {
@@ -502,4 +503,35 @@
     max-height: calc(100dvh - 24px);
     border-radius: 14px;
   }
+}
+
+/* Data por extenso em caixa de frase, como se escreve em português. */
+.io-hero time {
+  text-transform: none;
+}
+
+.io-hero time::first-letter {
+  text-transform: uppercase;
+}
+
+/* Modo escuro: textos que tinham cor fixa clara-sobre-claro. */
+.dark .io-hero time,
+.dark .io-summary > small,
+.dark .io-table td:first-child small {
+  color: #8E9A95;
+}
+
+.dark .io-summary__head,
+.dark .io-table td {
+  color: #C3CCC8;
+}
+
+.dark .io-summary__icon,
+.dark .io-summary__head > b {
+  color: #D4B06A;
+  background: rgb(180 137 58 / 12%);
+}
+
+.dark .io-attention__cards strong {
+  color: #EEF1EF;
 }

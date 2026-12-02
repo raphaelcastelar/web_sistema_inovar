@@ -8,7 +8,7 @@
 .io-page[aria-busy="true"] button:disabled { cursor: wait; }
 
 .cal-page.is-loading .cal-day {
-  background-image: linear-gradient(100deg, transparent 20%, #edf3f8 42%, transparent 64%);
+  background-image: linear-gradient(100deg, transparent 20%, #F0F5F3 42%, transparent 64%);
   background-size: 240% 100%;
   animation: operational-shimmer 1.6s linear infinite;
 }
@@ -21,12 +21,12 @@
   grid-template-rows: 14px 10px;
   gap: 7px 10px;
   min-height: 48px;
-  border: 1px solid #e5ebf2;
+  border: 1px solid #E9EEEC;
   border-radius: 9px;
   padding: 11px;
-  background: #f9fbfd;
+  background: #FAFCFB;
 }
-.cal-skeleton-list > span > i { grid-row: 1 / 3; border-radius: 5px; background: #dce6ef; }
+.cal-skeleton-list > span > i { grid-row: 1 / 3; border-radius: 5px; background: #E1EAE7; }
 .cal-skeleton-list b,
 .cal-skeleton-list small,
 .cal-list-skeleton b,
@@ -38,13 +38,13 @@
 .tasks-skeleton-list em {
   display: block;
   border-radius: 8px;
-  background: linear-gradient(100deg, #e8eef4 20%, #f7f9fb 42%, #e8eef4 64%);
+  background: linear-gradient(100deg, #EBF1EF 20%, #F8FAF9 42%, #EBF1EF 64%);
   background-size: 240% 100%;
   animation: operational-shimmer 1.5s linear infinite;
 }
 .cal-skeleton-list b { width: 72%; }
 .cal-skeleton-list small { width: 48%; }
-.cal-list-skeleton > span { display: grid; gap: 10px; padding: 18px 0; border-bottom: 1px solid #e7edf3; }
+.cal-list-skeleton > span { display: grid; gap: 10px; padding: 18px 0; border-bottom: 1px solid #EAF0EE; }
 .cal-list-skeleton b { width: 32%; height: 16px; }
 .cal-list-skeleton i { width: 78%; height: 54px; }
 
@@ -58,11 +58,11 @@
   align-items: center;
   gap: 15px;
   min-height: 68px;
-  border-bottom: 1px solid #e7edf3;
+  border-bottom: 1px solid #EAF0EE;
   padding: 14px 18px;
 }
 .tasks-skeleton-list > span:last-child { border-bottom: 0; }
-.tasks-skeleton-list > span > i { align-self: stretch; border-radius: 5px; background: #dce6ef; }
+.tasks-skeleton-list > span > i { align-self: stretch; border-radius: 5px; background: #E1EAE7; }
 .tasks-skeleton-list > span > span { display: grid; gap: 8px; }
 .tasks-skeleton-list b { width: 62%; height: 13px; }
 .tasks-skeleton-list small { width: 42%; height: 9px; }
@@ -79,7 +79,7 @@
 .io-focus-skeleton > * {
   display: block;
   border-radius: 8px;
-  background: linear-gradient(100deg, #e8eef4 20%, #f7f9fb 42%, #e8eef4 64%);
+  background: linear-gradient(100deg, #EBF1EF 20%, #F8FAF9 42%, #EBF1EF 64%);
   background-size: 240% 100%;
   animation: operational-shimmer 1.5s linear infinite;
 }
@@ -95,7 +95,7 @@
   grid-template-columns: minmax(210px, 1.6fr) repeat(3, minmax(90px, .7fr)) 110px;
   gap: 15px;
   padding: 15px;
-  border-bottom: 1px solid #edf1f6;
+  border-bottom: 1px solid #EFF4F2;
 }
 .io-table-skeleton b,
 .io-table-skeleton i { height: 13px; }
@@ -108,9 +108,9 @@
   align-items: center;
   gap: 10px;
   padding: 13px 4px;
-  border-bottom: 1px solid #edf1f6;
+  border-bottom: 1px solid #EFF4F2;
 }
-.io-list-skeleton > span > i { align-self: stretch; border-radius: 5px; background: #dce6ef; }
+.io-list-skeleton > span > i { align-self: stretch; border-radius: 5px; background: #E1EAE7; }
 .io-list-skeleton > span > span { display: grid; gap: 7px; }
 .io-list-skeleton b { width: 64%; height: 12px; }
 .io-list-skeleton small { width: 42%; height: 9px; }
@@ -122,7 +122,7 @@
   left: 58px;
   height: 58px;
   border-radius: 8px;
-  background: linear-gradient(100deg, #e8eef4 20%, #f7f9fb 42%, #e8eef4 64%);
+  background: linear-gradient(100deg, #EBF1EF 20%, #F8FAF9 42%, #EBF1EF 64%);
   background-size: 240% 100%;
   animation: operational-shimmer 1.5s linear infinite;
   content: '';
@@ -134,11 +134,11 @@
 .io-focus-skeleton span:last-child { width: 65%; }
 
 .dark .cal-page.is-loading .cal-day {
-  background-image: linear-gradient(100deg, transparent 20%, #223145 42%, transparent 64%);
+  background-image: linear-gradient(100deg, transparent 20%, #2C3B36 42%, transparent 64%);
 }
-.dark .cal-skeleton-list > span { border-color: #34445a; background: #1c2939; }
+.dark .cal-skeleton-list > span { border-color: #3E504A; background: #24312D; }
 .dark .cal-skeleton-list > span > i,
-.dark .tasks-skeleton-list > span > i { background: #33445a; }
+.dark .tasks-skeleton-list > span > i { background: #3E4F49; }
 .dark .cal-skeleton-list b,
 .dark .cal-skeleton-list small,
 .dark .cal-list-skeleton b,
@@ -148,7 +148,7 @@
 .dark .tasks-skeleton-list b,
 .dark .tasks-skeleton-list small,
 .dark .tasks-skeleton-list em {
-  background-image: linear-gradient(100deg, #2a394d 20%, #3a4b60 42%, #2a394d 64%);
+  background-image: linear-gradient(100deg, #34433E 20%, #445650 42%, #34433E 64%);
 }
 .dark .io-skeleton,
 .dark .io-table-skeleton b,
@@ -159,12 +159,12 @@
 .dark .io-list-skeleton em,
 .dark .io-focus-skeleton > *,
 .dark .io-timeline--loading::after {
-  background-image: linear-gradient(100deg, #2a394d 20%, #3a4b60 42%, #2a394d 64%);
+  background-image: linear-gradient(100deg, #34433E 20%, #445650 42%, #34433E 64%);
 }
 .dark .io-table-skeleton > span,
-.dark .io-list-skeleton > span { border-color: #2d3b4e; }
-.dark .io-list-skeleton > span > i { background: #33445a; }
-.dark .tasks-skeleton-list > span { border-color: #2d3b4e; }
+.dark .io-list-skeleton > span { border-color: #364540; }
+.dark .io-list-skeleton > span > i { background: #3E4F49; }
+.dark .tasks-skeleton-list > span { border-color: #364540; }
 
 @media (max-width: 1200px) {
   .tasks-skeleton-list > span { grid-template-columns: 4px minmax(180px, 1fr) 120px; }

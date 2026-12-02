@@ -150,7 +150,7 @@ function StatusPill({ status }) {
 function SummaryCard({ label, value, colorClass }) {
   return (
     <div className={`rounded-lg px-4 py-3 ${colorClass}`}>
-      <p className="text-[11px] font-semibold uppercase tracking-widest opacity-60">{label}</p>
+      <p className="text-[11px] font-semibold opacity-60">{label}</p>
       <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
     </div>
   );
@@ -346,7 +346,7 @@ const BoletosPorEmpresaPage = () => {
         <thead>
           <tr className="border-b border-gray-100 dark:border-gray-800">
             {['Identificador', 'Referência bancária', 'Valor', 'Vencimento', 'Pagamento', 'Status', 'Atualizado'].map((h) => (
-              <th key={h} className="px-5 py-3 text-left text-[11px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">
+              <th key={h} className="px-5 py-3 text-left text-[11px] font-bold text-gray-400 dark:text-gray-500">
                 {h}
               </th>
             ))}
@@ -427,8 +427,8 @@ const BoletosPorEmpresaPage = () => {
       {/* ── Page header ── */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Financeiro</p>
-          <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Boletos por Empresa</h1>
+          <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Financeiro</p>
+          <h1 className="mt-2 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">Boletos por Empresa</h1>
           <p className="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
             Acompanhe todos os boletos registrados, organizados por empresa e período.
           </p>
@@ -467,7 +467,7 @@ const BoletosPorEmpresaPage = () => {
           {/* Sidebar header */}
           <div className="border-b border-gray-200 bg-slate-50 px-4 py-3.5 dark:border-gray-800 dark:bg-slate-900">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">Empresas</span>
+              <span className="text-xs font-bold text-gray-500 dark:text-gray-400">Empresas</span>
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 {empresasFiltradas.length}
               </span>
@@ -518,7 +518,7 @@ const BoletosPorEmpresaPage = () => {
                           <div className={`truncate text-sm font-semibold ${isActive ? 'text-slate-900 dark:text-slate-100' : 'text-gray-800 dark:text-gray-200'}`}>
                             {empresa.nome}
                           </div>
-                          <div className="mt-0.5 font-mono text-[11px] text-gray-400">{empresa.cnpj || '—'}</div>
+                          <div className="mt-0.5 tabular-nums text-[11px] text-gray-400">{empresa.cnpj || '—'}</div>
                         </div>
                       </div>
 
@@ -564,7 +564,7 @@ const BoletosPorEmpresaPage = () => {
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <h2 className="text-xl font-bold leading-tight">{empresaSelecionada.nome}</h2>
-                  <p className="mt-0.5 font-mono text-sm text-gray-500 dark:text-gray-400">{empresaSelecionada.cnpj || '—'}</p>
+                  <p className="mt-0.5 tabular-nums text-sm text-gray-500 dark:text-gray-400">{empresaSelecionada.cnpj || '—'}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-xs text-gray-400">
                   <span className="flex h-2 w-2 rounded-full bg-emerald-400 shadow shadow-emerald-400/60" />
@@ -620,7 +620,7 @@ const BoletosPorEmpresaPage = () => {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="flex h-2 w-2 rounded-full bg-slate-500" />
-                <h3 className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                <h3 className="text-xs font-bold text-gray-500 dark:text-gray-400">
                   Mês atual
                 </h3>
               </div>
@@ -635,7 +635,7 @@ const BoletosPorEmpresaPage = () => {
           <div className="border-t border-gray-100 px-6 py-4 dark:border-gray-800">
             <div className="flex items-center gap-2">
               <span className="flex h-2 w-2 rounded-full bg-gray-400" />
-              <h3 className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+              <h3 className="text-xs font-bold text-gray-500 dark:text-gray-400">
                 Histórico — {anoAtual}
               </h3>
             </div>

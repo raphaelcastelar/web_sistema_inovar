@@ -74,8 +74,8 @@ const GerenciarPaginasPage = () => {
     return (
         <div className="w-full max-w-none space-y-5 px-0 py-2 text-gray-900 dark:text-gray-100 sm:space-y-6 sm:py-4">
             <header>
-                <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Administração</p>
-                <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Gerenciar páginas</h1>
+                <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Administração</p>
+                <h1 className="mt-2 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">Gerenciar páginas</h1>
                 <p className="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
                     Controle o navbar, a disponibilidade das áreas e quais equipes podem acessá-las.
                 </p>
@@ -135,7 +135,7 @@ const GerenciarPaginasPage = () => {
             ) : groupedPages.map(([section, sectionPages]) => (
                 <section key={section} className="space-y-3">
                     <div className="flex items-center gap-3">
-                        <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">{section}</h2>
+                        <h2 className="text-xs font-bold text-gray-500 dark:text-gray-400">{section}</h2>
                         <div className="h-px flex-1 bg-gray-200 dark:bg-gray-800" />
                     </div>
                     <div className="grid gap-3 xl:grid-cols-2">
@@ -148,7 +148,7 @@ const GerenciarPaginasPage = () => {
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <h3 className="font-semibold text-gray-950 dark:text-white">{page.nome}</h3>
                                                 {!page.gerenciavel && (
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                                                         <LockClosedIcon className="h-3 w-3" /> Permanente
                                                     </span>
                                                 )}
@@ -161,7 +161,7 @@ const GerenciarPaginasPage = () => {
                                                 </p>
                                             )}
                                             <label className="mt-3 block max-w-xs">
-                                                <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
+                                                <span className="mb-1 block text-[11px] font-bold text-gray-500 dark:text-gray-400">
                                                     Categoria no navbar
                                                 </span>
                                                 <select
@@ -190,7 +190,7 @@ const GerenciarPaginasPage = () => {
                                     </div>
 
                                     <div className="mt-4 border-t border-gray-100 pt-3 dark:border-gray-800">
-                                        <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
+                                        <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
                                             <UserGroupIcon className="h-4 w-4" /> Permissões
                                         </div>
                                         <div className="grid grid-cols-3 gap-2">
@@ -233,7 +233,7 @@ const SummaryCard = ({ label, value, icon: Icon, tone = 'slate' }) => {
     return (
         <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">{label}</p>
+                <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">{label}</p>
                 <p className="mt-2 text-2xl font-bold tabular-nums text-gray-950 dark:text-white">{value}</p>
             </div>
             <div className={`rounded-md p-2.5 ${tones[tone]}`}><Icon className="h-5 w-5" /></div>

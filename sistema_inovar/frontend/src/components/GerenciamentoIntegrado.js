@@ -49,7 +49,7 @@ function MetricCard({ label, value, icon: Icon, tone = 'neutral' }) {
         <div className="min-w-0 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-5">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">{label}</p>
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">{label}</p>
                     <p className="mt-3 break-words text-2xl font-bold tabular-nums text-gray-950 dark:text-gray-100">{value}</p>
                 </div>
                 <div className={`shrink-0 rounded-md p-2.5 ${toneClasses}`}>
@@ -893,8 +893,8 @@ const GerenciamentoIntegrado = () => {
                 {/* Header & Stats */}
                 <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Operação mensal</p>
-                        <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">
+                        <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Operação mensal</p>
+                        <h1 className="mt-2 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">
                             Honorários
                         </h1>
                         <p className="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
@@ -912,7 +912,7 @@ const GerenciamentoIntegrado = () => {
                 <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                         <div className="w-full max-w-md">
-                            <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#c49a61]">
+                            <p className="mb-3 text-xs font-bold text-brass-600 dark:text-brass-400">
                                 Disparo de honorários
                             </p>
                             <div className="grid grid-cols-2 gap-3">
@@ -1019,7 +1019,7 @@ const GerenciamentoIntegrado = () => {
                     <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">Última operação</p>
+                                <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Última operação</p>
                                 <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
                                     Resultado consolidado{batchSummary.competencia
                                         ? ` para ${batchSummary.competencia.slice(4)}/${batchSummary.competencia.slice(0, 4)}`
@@ -1075,14 +1075,14 @@ const GerenciamentoIntegrado = () => {
                                             </div>
                                             <div className="min-w-0 flex-1">
                                                 <div className="text-sm font-medium text-gray-900 dark:text-white">{empresa.nome}</div>
-                                                <div className="mt-0.5 text-xs font-mono text-gray-500 dark:text-gray-400">{empresa.cnpj}</div>
+                                                <div className="mt-0.5 text-xs tabular-nums text-gray-500 dark:text-gray-400">{empresa.cnpj}</div>
                                                 <div className="mt-2 break-all text-sm text-gray-500 dark:text-gray-400">{empresa.email}</div>
                                             </div>
                                         </div>
 
                                         <div className="grid gap-3 sm:grid-cols-3">
                                             <div>
-                                                <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Honorario</div>
+                                                <div className="text-xs text-gray-500 dark:text-gray-400">Honorario</div>
                                                 <button
                                                     type="button"
                                                     onClick={() => handleToggleHonorario(empresa.id, empresa.honorario)}
@@ -1096,7 +1096,7 @@ const GerenciamentoIntegrado = () => {
                                                 </button>
                                             </div>
                                             <div>
-                                                <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Status</div>
+                                                <div className="text-xs text-gray-500 dark:text-gray-400">Status</div>
                                                 <span className={`mt-1 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${empresa.ativo
                                                     ? 'border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-900/30 dark:text-green-300'
                                                     : 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300'
@@ -1105,7 +1105,7 @@ const GerenciamentoIntegrado = () => {
                                                 </span>
                                             </div>
                                             <div>
-                                                <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Acoes</div>
+                                                <div className="text-xs text-gray-500 dark:text-gray-400">Acoes</div>
                                                 <div className="mt-1 flex flex-wrap gap-2">
                                                     <button
                                                         onClick={() => handleConfiguracoes(empresa.id)}
@@ -1154,11 +1154,11 @@ const GerenciamentoIntegrado = () => {
                                 </colgroup>
                                 <thead className="bg-slate-50 dark:bg-slate-900">
                                     <tr>
-                                        <th className="px-4 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.12em]">Empresa</th>
-                                        <th className="px-3 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.12em]">Contato</th>
-                                        <th className="px-3 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.12em] text-center">Honorário</th>
-                                        <th className="px-3 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.12em]">Status</th>
-                                        <th className="px-3 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.12em] text-right">Ações</th>
+                                        <th className="px-4 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 ">Empresa</th>
+                                        <th className="px-3 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 ">Contato</th>
+                                        <th className="px-3 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 text-center">Honorário</th>
+                                        <th className="px-3 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 ">Status</th>
+                                        <th className="px-3 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 text-right">Ações</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -1171,7 +1171,7 @@ const GerenciamentoIntegrado = () => {
                                                     </div>
                                                     <div className="ml-3 min-w-0">
                                                         <div className="truncate text-sm font-medium text-gray-900 dark:text-white" title={empresa.nome}>{empresa.nome}</div>
-                                                        <div className="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5">{empresa.cnpj}</div>
+                                                        <div className="text-xs text-gray-500 dark:text-gray-400 tabular-nums mt-0.5">{empresa.cnpj}</div>
                                                     </div>
                                                 </div>
                                             </td>
@@ -1254,7 +1254,7 @@ const GerenciamentoIntegrado = () => {
                             <div className="shrink-0 border-b border-gray-200 px-4 py-3 dark:border-gray-800 sm:px-5">
                                 <div className="flex items-start justify-between gap-4">
                                     <div className="max-w-2xl">
-                                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">Selecao em Lote</p>
+                                        <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Selecao em Lote</p>
                                         <h2 className="mt-1 text-lg font-bold text-gray-900 dark:text-white sm:text-xl">Honorários de {boletoMonth}/{boletoYear}</h2>
                                         <p className="mt-1 hidden text-sm text-gray-600 dark:text-gray-300 sm:block">
                                             Vencimento em {vencimentoCompetencia}. Gere, baixe ou envie em etapas independentes.
@@ -1273,7 +1273,7 @@ const GerenciamentoIntegrado = () => {
                             <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto p-3 sm:p-4 lg:grid-cols-[230px_minmax(0,1fr)] lg:overflow-hidden">
                                 <aside className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-900 lg:overflow-y-auto">
                                     <div>
-                                        <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
+                                        <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400">
                                             <CalendarDaysIcon className="h-4 w-4" />
                                             Mês do honorário
                                         </label>
@@ -1287,21 +1287,21 @@ const GerenciamentoIntegrado = () => {
                                         </div>
                                     </div>
                                     <div>
-                                        <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">Resumo</div>
+                                        <div className="text-xs font-semibold text-gray-500 dark:text-gray-400">Resumo</div>
                                         <div className="mt-2 grid grid-cols-2 gap-2">
                                             <div className="rounded-lg bg-white p-2.5 dark:bg-gray-800">
-                                                <div className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">Ativas</div>
+                                                <div className="text-xs text-gray-500 dark:text-gray-400">Ativas</div>
                                                 <div className="mt-0.5 text-xl font-bold text-gray-900 dark:text-white">{modalActiveEmpresas.length}</div>
                                             </div>
                                             <div className="rounded-lg bg-white p-2.5 dark:bg-gray-800">
-                                                <div className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">Marcadas</div>
+                                                <div className="text-xs text-gray-500 dark:text-gray-400">Marcadas</div>
                                                 <div className="mt-0.5 text-xl font-bold text-gray-900 dark:text-white">{selectedEmpresasCount}</div>
                                             </div>
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
+                                        <label className="mb-2 block text-xs font-semibold text-gray-500 dark:text-gray-400">
                                             Filtrar no popup
                                         </label>
                                         <div className="relative">
@@ -1318,7 +1318,7 @@ const GerenciamentoIntegrado = () => {
 
                                     <div>
                                         <div className="mb-2 flex items-center justify-between gap-2">
-                                            <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
+                                            <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400">
                                                 <BuildingOffice2Icon className="h-4 w-4" />
                                                 Carteiras
                                             </label>
@@ -1356,7 +1356,7 @@ const GerenciamentoIntegrado = () => {
 
                                     <div>
                                         <div className="mb-2 flex items-center justify-between gap-2">
-                                            <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
+                                            <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400">
                                                 <TagIcon className="h-4 w-4" />
                                                 Tags
                                             </label>
@@ -1438,7 +1438,7 @@ const GerenciamentoIntegrado = () => {
                                                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                                                     <div>
                                                                         <div className="text-sm font-semibold text-gray-900 dark:text-white">{empresa.nome}</div>
-                                                                        <div className="mt-1 text-xs font-mono text-gray-500 dark:text-gray-400">{empresa.cnpj}</div>
+                                                                        <div className="mt-1 text-xs tabular-nums text-gray-500 dark:text-gray-400">{empresa.cnpj}</div>
                                                                     </div>
                                                                     <span className="inline-flex w-fit items-center rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-[11px] font-semibold text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300">
                                                                         Ativa
@@ -1521,7 +1521,7 @@ const GerenciamentoIntegrado = () => {
                             </div>
 
                             <div className="mb-6">
-                                <label htmlFor="configurar-boleto-banco" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                <label htmlFor="configurar-boleto-banco" className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
                                     Banco emissor
                                 </label>
                                 <select
@@ -1545,7 +1545,7 @@ const GerenciamentoIntegrado = () => {
                                     { label: 'Dias para Desconto', key: 'dias_para_desconto', type: 'number', title: 'Dias antes do vencimento' },
                                 ].map((field) => (
                                     <div key={field.key} className="relative group">
-                                        <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide group-focus-within:text-slate-700 dark:group-focus-within:text-slate-200 transition-colors">
+                                        <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 group-focus-within:text-slate-700 dark:group-focus-within:text-slate-200 transition-colors">
                                             {field.label}
                                         </label>
                                         <input
@@ -1590,7 +1590,7 @@ const GerenciamentoIntegrado = () => {
                             <div className="border-b border-gray-200 px-6 py-5 dark:border-gray-800">
                                 <div className="flex items-start justify-between gap-4">
                                     <div>
-                                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">Resultados da operação</p>
+                                        <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Resultados da operação</p>
                                         <h2 className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">Empresas concluídas e empresas que ainda precisam de ajuste</h2>
                                         <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
                                             Revise os retornos sem ocupar a tela principal. As falhas podem ser configuradas e reenviadas por aqui.
@@ -1620,15 +1620,15 @@ const GerenciamentoIntegrado = () => {
 
                             <div className="grid gap-4 border-b border-gray-200 px-6 py-4 dark:border-gray-800 md:grid-cols-3">
                                 <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-800">
-                                    <div className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">Total</div>
+                                    <div className="text-xs text-gray-500 dark:text-gray-400">Total</div>
                                     <div className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{batchSummary.total}</div>
                                 </div>
                                 <div className="rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-900/20">
-                                    <div className="text-xs uppercase tracking-[0.12em] text-green-700 dark:text-green-300">Concluídas</div>
+                                    <div className="text-xs text-green-700 dark:text-green-300">Concluídas</div>
                                     <div className="mt-1 text-2xl font-bold text-green-700 dark:text-green-300">{batchSummary.successCount}</div>
                                 </div>
                                 <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
-                                    <div className="text-xs uppercase tracking-[0.12em] text-red-700 dark:text-red-300">Com ajuste</div>
+                                    <div className="text-xs text-red-700 dark:text-red-300">Com ajuste</div>
                                     <div className="mt-1 text-2xl font-bold text-red-700 dark:text-red-300">{batchSummary.errorCount}</div>
                                 </div>
                             </div>
