@@ -105,6 +105,9 @@ from .page_catalog import sync_page_catalog
 from .utils import gerar_nome_pasta_empresa_padronizado, sanitize_filename_for_upload
 from .folder_structure import FOLDER_DEFINITIONS
 from .document_catalog import is_free_document_type, recognize_personnel_document
+
+# Valor de tipo_pasta para envios que juntam arquivos de várias subpastas.
+ALL_COMPANY_FOLDERS = 'pastas_empresa'
 from .document_storage import (
     DCTFWEB_DOCUMENT_CONFIG,
     delete_document_file,
@@ -3024,6 +3027,11 @@ def enviar_email(request):
             )
         elif tipo_pasta in FOLDER_DEFINITIONS:
             arquivos = DocumentoEmpresa.objects.filter(id__in=file_ids, empresa=empresa, folder_key=tipo_pasta)
+        elif tipo_pasta == ALL_COMPANY_FOLDERS:
+            # Seleção feita no explorador de pastas: arquivos de várias subpastas.
+            arquivos = DocumentoEmpresa.objects.filter(
+                id__in=file_ids, empresa=empresa, folder_key__in=FOLDER_DEFINITIONS,
+            )
         else:
             modelos = {
                 'documentos_constitutivos': (DocumentosConstitutivos, 'nome_empresa'),
@@ -3413,7 +3421,10 @@ def enviar_documentos_whatsapp_api(request):
 
     is_central_simples = tipo_pasta == 'central_simples'
     is_central_dctfweb = tipo_pasta == 'central_dctfweb'
-    is_new_folder = tipo_pasta in FOLDER_DEFINITIONS or is_central_simples or is_central_dctfweb
+    is_all_folders = tipo_pasta == ALL_COMPANY_FOLDERS
+    is_new_folder = (
+        tipo_pasta in FOLDER_DEFINITIONS or is_central_simples or is_central_dctfweb or is_all_folders
+    )
     if tipo_pasta not in MODEL_CONFIG_MAP and not is_new_folder:
         return JsonResponse({"error": f"Tipo de pasta '{tipo_pasta}' não suportado para envio por WhatsApp."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -3451,6 +3462,12 @@ def enviar_documentos_whatsapp_api(request):
             'empresa': empresa,
             'folder_key__in': DCTFWEB_SHARE_FOLDER_KEYS,
             'tipo_documento__codigo__in': DCTFWEB_SHARE_TYPE_CODES,
+        })
+    elif is_all_folders:
+        # Seleção do explorador de pastas; XML continua fora do WhatsApp.
+        filter_kwargs.update({
+            'empresa': empresa,
+            'folder_key__in': [key for key in FOLDER_DEFINITIONS if key != 'fiscal_xml'],
         })
     elif is_new_folder:
         filter_kwargs.update({'empresa': empresa, 'folder_key': tipo_pasta})
