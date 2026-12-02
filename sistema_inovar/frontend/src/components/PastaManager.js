@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDropzone } from 'react-dropzone';
+import whatsappLogo from '../assets/whatsapp.png';
 import { 
     DocumentTextIcon, 
     EnvelopeIcon, 
@@ -1032,8 +1033,27 @@ const PastaManager = () => {
                                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{selectedFiles.length} arquivo(s) selecionado(s)</span>
                                 <button type="button" onClick={() => setSelectedFiles([])} className="text-xs font-semibold text-gray-500 hover:underline dark:text-gray-400">Limpar</button>
                                 <div className="flex-grow"></div>
-                                <button onClick={handleEmailClick} disabled={loading || uploading} className="flex items-center gap-2 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-950"><EnvelopeIcon className="h-4 w-4"/> Enviar por e-mail</button>
-                                <button onClick={handleWhatsAppClick} disabled={loading || uploading || selectedHasXml} title={selectedHasXml ? 'Arquivos XML não podem ser enviados por WhatsApp' : undefined} className="flex items-center gap-2 rounded-md bg-green-600 px-3 py-2 text-sm text-white hover:bg-green-700 disabled:opacity-50"><ChatBubbleBottomCenterTextIcon className="h-4 w-4"/> Enviar WhatsApp</button>
+                                <button
+                                    type="button"
+                                    onClick={handleEmailClick}
+                                    disabled={loading || uploading}
+                                    className="group inline-flex h-11 items-center gap-2.5 rounded-full bg-slate-900 pl-1.5 pr-5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
+                                >
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brass-500 text-white transition group-hover:scale-105">
+                                        <EnvelopeIcon className="h-4 w-4" />
+                                    </span>
+                                    Enviar por e-mail
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleWhatsAppClick}
+                                    disabled={loading || uploading || selectedHasXml}
+                                    title={selectedHasXml ? 'Arquivos XML não podem ser enviados por WhatsApp' : 'Enviar por WhatsApp'}
+                                    aria-label="Enviar por WhatsApp"
+                                    className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white shadow-sm transition hover:scale-105 hover:border-green-500 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:grayscale disabled:hover:scale-100 dark:border-gray-700 dark:bg-white"
+                                >
+                                    <img src={whatsappLogo} alt="" className="h-8 w-8" draggable="false" />
+                                </button>
                             </div>
                         )}
 
