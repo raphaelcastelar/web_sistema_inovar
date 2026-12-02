@@ -92,6 +92,8 @@ const sortYearsForDisplay = (years) => {
     });
 };
 
+const isPersonnelFolder = tipo => String(tipo || '').startsWith('pessoal_');
+
 const getPreviousUploadPeriod = () => {
     const date = new Date();
     date.setMonth(date.getMonth() - 1);
@@ -214,6 +216,8 @@ const PastaManager = () => {
     const [documentTypes, setDocumentTypes] = useState([]);
     const [selectedDocumentType, setSelectedDocumentType] = useState('');
     const [pendingUploadFiles, setPendingUploadFiles] = useState([]);
+    const [pendingUploadReasons, setPendingUploadReasons] = useState({});
+    const [uploadNotice, setUploadNotice] = useState('');
     const [pendingUploadFolder, setPendingUploadFolder] = useState('');
     const [showDocumentTypeModal, setShowDocumentTypeModal] = useState(false);
     const [showEmailModal, setShowEmailModal] = useState(false);
@@ -358,48 +362,109 @@ const PastaManager = () => {
         fetchData();
     }, [fetchData]);
 
-    const uploadFiles = useCallback(async (acceptedFiles, pastaTipo, explicitDocumentType = '') => {
-        if (!empresaNome || !empresaCnpj) { alert('Aguarde os dados da empresa carregarem.'); return; }
-        const documentType = explicitDocumentType || selectedDocumentType;
-        if (!documentType) { alert('Escolha o tipo do documento antes de enviar.'); return; }
+    // Envia um arquivo por vez: dois envios simultâneos do mesmo tipo e
+    // competência disputariam a substituição da versão atual.
+    // Cada item: { file, typeId, folderKey, ano?, mes? } (ano/mes vindos do nome).
+    const uploadItems = useCallback(async (items) => {
+        if (!empresaNome || !empresaCnpj) { alert('Aguarde os dados da empresa carregarem.'); return null; }
         setUploading(true);
         setError(null);
-        const uploadPromises = acceptedFiles.map(file => {
-            const formData = new FormData();
-            formData.append('caminho_arquivo', file);
-            formData.append('nome_arquivo', file.name);
-            formData.append('empresa', empresaId);
-            formData.append('folder_key', pastaTipo);
-            formData.append('tipo_documento', documentType);
-            
-            // Lógica para usar o mês/ano selecionado ou o mês anterior
-            if (periodFolderTypes.includes(pastaTipo)) {
-                const previousUploadPeriod = getPreviousUploadPeriod();
-                const anoParaSalvar = targetUploadYear || previousUploadPeriod.year;
-                const mesParaSalvar = targetUploadMonth || previousUploadPeriod.month;
-                formData.append('mes', mesParaSalvar);
-                formData.append('ano', anoParaSalvar);
-            }
-            if (annualFolderTypes.includes(pastaTipo)) {
-                formData.append('ano', targetUploadYear || new Date().getFullYear().toString());
-            }
-            return axiosInstance.post('/api/documentos-empresa/', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
-        });
+        const sent = [];
+        const failed = [];
         try {
-            await Promise.all(uploadPromises);
-            fetchData();
-            return true;
-        } catch (err) {
-            const responseData = err.response?.data;
-            setError(responseData?.detail || responseData?.non_field_errors?.[0] || err.message || 'Erro no upload.');
-            return false;
+            for (const item of items) {
+                const formData = new FormData();
+                formData.append('caminho_arquivo', item.file);
+                formData.append('nome_arquivo', item.file.name);
+                formData.append('empresa', empresaId);
+                formData.append('folder_key', item.folderKey);
+                formData.append('tipo_documento', item.typeId);
+
+                // Competência do nome do arquivo; senão o mês/ano selecionado ou o mês anterior.
+                if (periodFolderTypes.includes(item.folderKey)) {
+                    const previousUploadPeriod = getPreviousUploadPeriod();
+                    formData.append('mes', item.mes || targetUploadMonth || previousUploadPeriod.month);
+                    formData.append('ano', item.ano || targetUploadYear || previousUploadPeriod.year);
+                }
+                if (annualFolderTypes.includes(item.folderKey)) {
+                    formData.append('ano', item.ano || targetUploadYear || new Date().getFullYear().toString());
+                }
+                try {
+                    await axiosInstance.post('/api/documentos-empresa/', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+                    sent.push(item);
+                } catch (err) {
+                    const responseData = err.response?.data;
+                    failed.push({ item, message: `${item.file.name}: ${responseData?.detail || responseData?.non_field_errors?.[0] || err.message || 'erro no upload'}` });
+                }
+            }
+            if (sent.length) fetchData();
+            if (failed.length) setError(`Não foi possível enviar: ${failed.map(entry => entry.message).join(' · ')}`);
+            return { sent, failed };
         } finally {
             setUploading(false);
         }
-    }, [empresaNome, empresaCnpj, empresaId, selectedDocumentType, targetUploadYear, targetUploadMonth, fetchData]);
+    }, [empresaNome, empresaCnpj, empresaId, targetUploadYear, targetUploadMonth, fetchData]);
+
+    const openDocumentTypeModal = (files, pastaTipo, reasons = {}) => {
+        setPendingUploadFiles(files);
+        setPendingUploadReasons(reasons);
+        setPendingUploadFolder(pastaTipo);
+        setSelectedDocumentType('');
+        setShowDocumentTypeModal(true);
+    };
+
+    // Pastas de Pessoal: Folha (CutePDF), FGTS (só números) e INSS (GUIA_DCTFWEB)
+    // são reconhecidos pelo nome e enviados direto; o resto pede o tipo.
+    const uploadPersonnelFiles = useCallback(async (acceptedFiles, pastaTipo) => {
+        setError(null);
+        setUploadNotice('');
+        let recognition;
+        try {
+            const response = await axiosInstance.post('/api/documentos-empresa/reconhecer-pessoal/', {
+                empresa_id: empresaId,
+                nomes: acceptedFiles.map(file => file.name),
+            });
+            recognition = Array.isArray(response.data) ? response.data : [];
+        } catch {
+            recognition = [];
+        }
+        const recognized = [];
+        const unrecognized = [];
+        const reasons = {};
+        acceptedFiles.forEach((file, index) => {
+            const result = recognition[index];
+            if (result?.tipo_documento) {
+                recognized.push({ file, result });
+            } else {
+                unrecognized.push(file);
+                if (result?.motivo) reasons[file.name] = result.motivo;
+            }
+        });
+
+        if (recognized.length) {
+            const outcome = await uploadItems(recognized.map(({ file, result }) => ({
+                file,
+                typeId: String(result.tipo_documento),
+                folderKey: result.folder_key,
+                ano: result.ano,
+                mes: result.mes,
+            })));
+            if (outcome?.sent.length) {
+                const byType = outcome.sent.reduce((acc, item) => {
+                    const name = recognized.find(entry => entry.file === item.file)?.result.tipo_nome;
+                    acc[name] = (acc[name] || 0) + 1;
+                    return acc;
+                }, {});
+                const summary = Object.entries(byType).map(([name, count]) => `${name} (${count})`).join(', ');
+                setUploadNotice(`Reconhecidos e enviados: ${summary}.`);
+            }
+        }
+        if (unrecognized.length) openDocumentTypeModal(unrecognized, pastaTipo, reasons);
+    }, [empresaId, uploadItems]);
 
     const requestDocumentType = useCallback(async (acceptedFiles, pastaTipo) => {
         if (!acceptedFiles.length) return;
+        setUploadNotice('');
         if (pastaTipo === 'outros') {
             const internalOtherType = documentTypes.find(
                 type => type.codigo === 'outro' && type.folder_key === 'outros',
@@ -408,40 +473,53 @@ const PastaManager = () => {
                 setError('A configuração da pasta Outros não está disponível. Atualize a página e tente novamente.');
                 return;
             }
-            await uploadFiles([acceptedFiles[0]], pastaTipo, String(internalOtherType.id));
+            await uploadItems([{ file: acceptedFiles[0], typeId: String(internalOtherType.id), folderKey: pastaTipo }]);
             return;
         }
-        setPendingUploadFiles([acceptedFiles[0]]);
-        setPendingUploadFolder(pastaTipo);
+        if (isPersonnelFolder(pastaTipo)) {
+            await uploadPersonnelFiles(acceptedFiles, pastaTipo);
+            return;
+        }
+        openDocumentTypeModal([acceptedFiles[0]], pastaTipo);
+    }, [documentTypes, uploadItems, uploadPersonnelFiles]);
+
+    const resetDocumentTypeModal = () => {
+        setShowDocumentTypeModal(false);
+        setPendingUploadFiles([]);
+        setPendingUploadReasons({});
+        setPendingUploadFolder('');
         setSelectedDocumentType('');
-        setShowDocumentTypeModal(true);
-    }, [documentTypes, uploadFiles]);
+    };
 
     const handleDocumentTypeSubmit = async event => {
         event.preventDefault();
         if (!selectedDocumentType || !pendingUploadFiles.length || !pendingUploadFolder) return;
-        const uploaded = await uploadFiles(pendingUploadFiles, pendingUploadFolder);
-        if (uploaded) {
-            setShowDocumentTypeModal(false);
-            setPendingUploadFiles([]);
-            setPendingUploadFolder('');
-            setSelectedDocumentType('');
+        const selectedType = documentTypes.find(type => String(type.id) === String(selectedDocumentType));
+        const outcome = await uploadItems(pendingUploadFiles.map(file => ({
+            file,
+            typeId: selectedDocumentType,
+            folderKey: selectedType?.folder_key || pendingUploadFolder,
+        })));
+        if (!outcome) return;
+        if (!outcome.failed.length) {
+            resetDocumentTypeModal();
+        } else {
+            // Mantém na janela só o que falhou, para não reenviar o que já subiu.
+            setPendingUploadFiles(outcome.failed.map(entry => entry.item.file));
         }
     };
 
     const closeDocumentTypeModal = () => {
         if (uploading) return;
-        setShowDocumentTypeModal(false);
-        setPendingUploadFiles([]);
-        setPendingUploadFolder('');
-        setSelectedDocumentType('');
+        resetDocumentTypeModal();
     };
-    
+
     // Hook do Dropzone funcional
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
         onDrop: acceptedFiles => { if (selectedPasta) requestDocumentType(acceptedFiles, selectedPasta.tipo) },
         noKeyboard: true,
-        multiple: false,
+        // Nas pastas de Pessoal é possível enviar vários arquivos de uma vez.
+        multiple: isPersonnelFolder(selectedPasta?.tipo),
     });
     
     // --- HANDLERS DE INTERAÇÃO COM LÓGICA COMPLETA ---
@@ -731,6 +809,11 @@ const PastaManager = () => {
                                     {error}
                                 </div>
                             )}
+                            {uploadNotice && (
+                                <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-300">
+                                    {uploadNotice}
+                                </div>
+                            )}
                             {([...periodFolderTypes, ...annualFolderTypes].includes(selectedPasta.tipo)) && (
                                 <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700">
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Período para Upload (Opcional)</label>
@@ -751,6 +834,9 @@ const PastaManager = () => {
                                 <div className="flex flex-col items-center text-gray-500 dark:text-gray-400">
                                     <ArrowUpOnSquareIcon className="mx-auto h-10 w-10 mb-2"/>
                                     <p className="font-semibold">{uploading ? 'Enviando...' : (isDragActive ? 'Solte os arquivos...' : 'Arraste ou clique para selecionar')}</p>
+                                    {isPersonnelFolder(selectedPasta.tipo) && (
+                                        <p className="mt-1 text-xs">Vários arquivos de uma vez. Folha (CutePDF), FGTS e guia DCTFWeb (INSS) são reconhecidos automaticamente.</p>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -812,8 +898,21 @@ const PastaManager = () => {
                             <div className="flex items-start justify-between border-b border-gray-200 p-5 dark:border-gray-800">
                                 <div>
                                     <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Classificar documento</p>
-                                    <h2 className="mt-1 text-xl font-semibold text-gray-950 dark:text-white">Qual é o tipo deste arquivo?</h2>
-                                    <p className="mt-1 max-w-md truncate text-sm text-gray-500 dark:text-gray-400">{pendingUploadFiles[0]?.name}</p>
+                                    <h2 className="mt-1 text-xl font-semibold text-gray-950 dark:text-white">
+                                        {pendingUploadFiles.length > 1 ? `Qual é o tipo destes ${pendingUploadFiles.length} arquivos?` : 'Qual é o tipo deste arquivo?'}
+                                    </h2>
+                                    {pendingUploadFiles.length > 1 || Object.keys(pendingUploadReasons).length ? (
+                                        <ul className="mt-2 max-h-32 max-w-md space-y-1 overflow-y-auto text-sm text-gray-500 dark:text-gray-400">
+                                            {pendingUploadFiles.map(file => (
+                                                <li key={file.name} className="truncate">
+                                                    {file.name}
+                                                    {pendingUploadReasons[file.name] && <span className="text-amber-700 dark:text-amber-300"> — {pendingUploadReasons[file.name]}</span>}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="mt-1 max-w-md truncate text-sm text-gray-500 dark:text-gray-400">{pendingUploadFiles[0]?.name}</p>
+                                    )}
                                 </div>
                                 <button type="button" onClick={closeDocumentTypeModal} disabled={uploading} className="rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 dark:hover:bg-gray-800 dark:hover:text-gray-200">
                                     <XMarkIcon className="h-5 w-5" />

@@ -9,6 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from rest_framework.test import APITestCase
 
+from .document_catalog import infer_document_type_code, recognize_personnel_document
 from .document_storage import save_generated_das
 from .folder_structure import FOLDER_DEFINITIONS
 from .models import (
@@ -294,6 +295,61 @@ class MobileApiTests(APITestCase):
         folders = list(generic.values_list('folder_key', flat=True))
         self.assertEqual(len(folders), len(set(folders)))
         self.assertEqual(set(folders), set(FOLDER_DEFINITIONS))
+
+    def test_recognizes_standard_personnel_files_by_name(self):
+        cnpj = '11111111000111'
+        cases = {
+            'CutePDF Writer (from DESKTOP-EQRSRGP) - Job #164.pdf': ('folha_pagamento', '', ''),
+            'CutePDF Writer (from OUTRO-PC) - Job #7 (1).pdf': ('folha_pagamento', '', ''),
+            '0126112675117015-4.pdf': ('guia_fgts', '', ''),
+            f'GUIA_DCTFWEB_{cnpj}_202611.pdf': ('guia_inss', '2026', '11'),
+        }
+        for name, (code, year, month) in cases.items():
+            result = recognize_personnel_document(name)
+            self.assertIsNotNone(result, name)
+            self.assertEqual((result['codigo'], result['ano'], result['mes']), (code, year, month))
+
+        for name in (
+            '012611267511701-4.pdf',       # 15 dígitos
+            '01261126751170155-4.pdf',     # 17 dígitos
+            '0126112675117015-45.pdf',     # dois dígitos verificadores
+            '0126112675117015.pdf',        # sem dígito verificador
+            '0126112675117015-4.xml',
+            f'GUIA_DCTFWEB_{cnpj}_202613.pdf',
+            'CutePDF Writer - Job #164.pdf',
+            'folha agosto.pdf',
+        ):
+            self.assertIsNone(recognize_personnel_document(name), name)
+
+    def test_recognition_endpoint_checks_company_cnpj(self):
+        self.client.force_authenticate(self.internal_user)
+        names = [
+            '0126112675117015-4.pdf',
+            'GUIA_DCTFWEB_11111111000111_202611.pdf',
+            'GUIA_DCTFWEB_22222222000122_202611.pdf',
+            'qualquer.pdf',
+        ]
+        response = self.client.post('/api/documentos-empresa/reconhecer-pessoal/', {
+            'empresa_id': self.company.pk, 'nomes': names,
+        }, format='json')
+        self.assertEqual(response.status_code, 200, response.data)
+        fgts, inss, other_company, unknown = response.data
+        self.assertEqual((fgts['codigo'], fgts['folder_key']), ('guia_fgts', 'pessoal_guias'))
+        self.assertEqual((inss['codigo'], inss['ano'], inss['mes']), ('guia_inss', '2026', '11'))
+        self.assertIsNone(other_company['tipo_documento'])
+        self.assertIn('outra empresa', other_company['motivo'])
+        self.assertIsNone(unknown['tipo_documento'])
+
+    def test_sync_classifies_standard_personnel_files(self):
+        self.assertEqual(
+            infer_document_type_code('pessoal_guias', '0126112675117015-4.pdf'), 'guia_fgts',
+        )
+        self.assertEqual(
+            infer_document_type_code(
+                'pessoal_folha_pagamento', 'CutePDF Writer (from DESKTOP-EQRSRGP) - Job #164.pdf',
+            ),
+            'folha_pagamento',
+        )
 
     @patch('empresas.mobile_api.consultar_parcelas_parcsn_serpro')
     def test_client_consults_available_simples_installments(self, consult):

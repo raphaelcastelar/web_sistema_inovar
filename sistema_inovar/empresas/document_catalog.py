@@ -1,3 +1,4 @@
+import os
 import re
 
 import unidecode
@@ -76,8 +77,53 @@ def normalize_document_name(value):
     return re.sub(r'[^A-Z0-9]+', '_', value).strip('_')
 
 
+# Padrões dos arquivos que o departamento pessoal recebe prontos. Só os números
+# mudam de um arquivo para outro; o restante do nome precisa bater exatamente.
+# Um sufixo de cópia do navegador/sistema operacional (" (1)") é aceito.
+_COPY_SUFFIX = r'(?: ?\(\d+\))?'
+_PERSONNEL_PATTERNS = (
+    # Folha impressa pelo CutePDF: "CutePDF Writer (from DESKTOP-EQRSRGP) - Job #164.pdf"
+    ('folha_pagamento', re.compile(
+        rf'^CutePDF Writer \(from [A-Za-z0-9_-]+\) - Job #\d+{_COPY_SUFFIX}\.pdf$', re.IGNORECASE,
+    )),
+    # Guia do FGTS Digital: identificador de 16 dígitos + dígito verificador,
+    # por exemplo "0126112675117015-4.pdf".
+    ('guia_fgts', re.compile(rf'^\d{{16}}-\d{_COPY_SUFFIX}\.pdf$', re.IGNORECASE)),
+    # Guia DCTFWeb (INSS): "GUIA_DCTFWEB_<CNPJ 14 dígitos>_<AAAAMM>.pdf"
+    ('guia_inss', re.compile(
+        rf'^GUIA_DCTFWEB_(?P<cnpj>\d{{14}})_(?P<ano>\d{{4}})(?P<mes>0[1-9]|1[0-2]){_COPY_SUFFIX}\.pdf$',
+        re.IGNORECASE,
+    )),
+)
+
+
+def recognize_personnel_document(filename):
+    """Reconhece Folha, FGTS e INSS pelo nome do arquivo.
+
+    Retorna ``{'codigo', 'cnpj', 'ano', 'mes'}`` (CNPJ e competência só quando
+    o nome os traz) ou ``None`` quando o arquivo não segue nenhum padrão.
+    """
+    name = os.path.basename(str(filename or '').strip())
+    for code, pattern in _PERSONNEL_PATTERNS:
+        match = pattern.match(name)
+        if match:
+            groups = match.groupdict()
+            return {
+                'codigo': code,
+                'cnpj': groups.get('cnpj') or '',
+                'ano': groups.get('ano') or '',
+                'mes': groups.get('mes') or '',
+            }
+    return None
+
+
 def infer_document_type_code(folder_key, filename):
     """Classifica legados de forma determinística; novos uploads devem informar o tipo."""
+    if str(folder_key).startswith('pessoal_'):
+        recognized = recognize_personnel_document(filename)
+        if recognized:
+            return recognized['codigo']
+
     name = normalize_document_name(filename)
 
     prefix_rules = (
