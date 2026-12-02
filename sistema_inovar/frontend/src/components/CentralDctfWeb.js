@@ -52,6 +52,15 @@ const extraFilters = [
     },
 ];
 
+const compartilhamentoDctfWeb = {
+    label: 'documentos da DCTFWeb',
+    folderKey: 'central_dctfweb',
+    findDocuments: ({ empresa, periodo }) => axiosInstance.get(
+        '/api/documentos-empresa/documentos-salvos-dctfweb/',
+        { params: { empresa_id: empresa.id, periodo } },
+    ),
+};
+
 const CentralDctfWeb = () => (
     <CentralDocumentosPage
         eyebrow="Fiscal"
@@ -62,6 +71,7 @@ const CentralDctfWeb = () => (
         observacao="Será utilizada automaticamente a declaração mais recente da competência selecionada acima."
         services={services}
         extraFilters={extraFilters}
+        compartilhamento={compartilhamentoDctfWeb}
     />
 );
 

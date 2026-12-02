@@ -103,6 +103,7 @@ from .page_catalog import sync_page_catalog
 from .utils import gerar_nome_pasta_empresa_padronizado, sanitize_filename_for_upload
 from .folder_structure import FOLDER_DEFINITIONS
 from .document_storage import (
+    DCTFWEB_DOCUMENT_CONFIG,
     delete_document_file,
     find_empresa_by_cnpj,
     find_reusable_document,
@@ -1778,6 +1779,16 @@ class OutrosViewSet(viewsets.ModelViewSet):
         return _exclude_ignored_sync_files(super().get_queryset())
 
 
+# Ordem e rótulos exibidos no modal de envio da Central DCTFWeb.
+DCTFWEB_SHARE_DEFINITIONS = (
+    ('GERARGUIA31', 'Guia'),
+    ('CONSRECIBO32', 'Recibo'),
+    ('CONSDECCOMPLETA33', 'Declaração Completa'),
+)
+DCTFWEB_SHARE_TYPE_CODES = tuple(DCTFWEB_DOCUMENT_CONFIG[key]['type_code'] for key, _ in DCTFWEB_SHARE_DEFINITIONS)
+DCTFWEB_SHARE_FOLDER_KEYS = tuple({DCTFWEB_DOCUMENT_CONFIG[key]['folder_key'] for key, _ in DCTFWEB_SHARE_DEFINITIONS})
+
+
 class DocumentoEmpresaViewSet(viewsets.ModelViewSet):
     queryset = DocumentoEmpresa.objects.select_related('empresa').all()
     serializer_class = DocumentoEmpresaSerializer
@@ -1870,6 +1881,46 @@ class DocumentoEmpresaViewSet(viewsets.ModelViewSet):
                 'error': (
                     None if arquivo_existe
                     else 'O registro existe, mas o arquivo físico não foi encontrado.' if document
+                    else 'Documento ainda não gerado nesta competência.'
+                ),
+            })
+
+        return Response({'documentos': items})
+
+    @action(detail=False, methods=['get'], url_path='documentos-salvos-dctfweb')
+    def documentos_salvos_dctfweb(self, request):
+        """Localiza os documentos DCTFWeb já salvos na competência, sem consultar o SERPRO."""
+        empresa_id = request.query_params.get('empresa_id')
+        periodo = re.sub(r'\D', '', request.query_params.get('periodo') or '')
+        if not empresa_id or not re.fullmatch(r'\d{4}(0[1-9]|1[0-2])', periodo):
+            return Response(
+                {'error': 'Informe a empresa e uma competência válida no formato YYYYMM.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            empresa = Empresa.objects.only('id').get(pk=empresa_id)
+        except (Empresa.DoesNotExist, ValueError, TypeError):
+            return Response({'error': 'Empresa não encontrada.'}, status=status.HTTP_404_NOT_FOUND)
+
+        items = []
+        for service_id, label in DCTFWEB_SHARE_DEFINITIONS:
+            config = DCTFWEB_DOCUMENT_CONFIG[service_id]
+            document = find_reusable_document(empresa, config['type_code'], periodo)
+            registro_sem_arquivo = not document and DocumentoEmpresa.objects.filter(
+                empresa=empresa,
+                tipo_documento__codigo=config['type_code'],
+                competencia=periodo,
+                status='disponivel',
+            ).exists()
+            items.append({
+                'key': service_id,
+                'label': label,
+                'folder_key': config['folder_key'],
+                'documento': self.get_serializer(document).data if document else None,
+                'error': (
+                    None if document
+                    else 'O registro existe, mas o arquivo físico não foi encontrado.' if registro_sem_arquivo
                     else 'Documento ainda não gerado nesta competência.'
                 ),
             })
@@ -2832,6 +2883,13 @@ def enviar_email(request):
                 empresa=empresa,
                 folder_key__in=('fiscal_guias', 'fiscal_extratos'),
             )
+        elif tipo_pasta == 'central_dctfweb':
+            arquivos = DocumentoEmpresa.objects.filter(
+                id__in=file_ids,
+                empresa=empresa,
+                folder_key__in=DCTFWEB_SHARE_FOLDER_KEYS,
+                tipo_documento__codigo__in=DCTFWEB_SHARE_TYPE_CODES,
+            )
         elif tipo_pasta in FOLDER_DEFINITIONS:
             arquivos = DocumentoEmpresa.objects.filter(id__in=file_ids, empresa=empresa, folder_key=tipo_pasta)
         else:
@@ -3222,7 +3280,8 @@ def enviar_documentos_whatsapp_api(request):
         return JsonResponse({"error": "Envio de arquivos XML por WhatsApp não é suportado."}, status=status.HTTP_400_BAD_REQUEST)
 
     is_central_simples = tipo_pasta == 'central_simples'
-    is_new_folder = tipo_pasta in FOLDER_DEFINITIONS or is_central_simples
+    is_central_dctfweb = tipo_pasta == 'central_dctfweb'
+    is_new_folder = tipo_pasta in FOLDER_DEFINITIONS or is_central_simples or is_central_dctfweb
     if tipo_pasta not in MODEL_CONFIG_MAP and not is_new_folder:
         return JsonResponse({"error": f"Tipo de pasta '{tipo_pasta}' não suportado para envio por WhatsApp."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -3254,6 +3313,12 @@ def enviar_documentos_whatsapp_api(request):
         filter_kwargs.update({
             'empresa': empresa,
             'folder_key__in': ('fiscal_guias', 'fiscal_extratos'),
+        })
+    elif is_central_dctfweb:
+        filter_kwargs.update({
+            'empresa': empresa,
+            'folder_key__in': DCTFWEB_SHARE_FOLDER_KEYS,
+            'tipo_documento__codigo__in': DCTFWEB_SHARE_TYPE_CODES,
         })
     elif is_new_folder:
         filter_kwargs.update({'empresa': empresa, 'folder_key': tipo_pasta})
