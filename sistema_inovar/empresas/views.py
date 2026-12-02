@@ -104,6 +104,7 @@ from .serializers import (
 from .page_catalog import sync_page_catalog
 from .utils import gerar_nome_pasta_empresa_padronizado, sanitize_filename_for_upload
 from .folder_structure import FOLDER_DEFINITIONS
+from .document_catalog import is_free_document_type
 from .document_storage import (
     DCTFWEB_DOCUMENT_CONFIG,
     delete_document_file,
@@ -1830,6 +1831,8 @@ class DocumentoEmpresaViewSet(viewsets.ModelViewSet):
             'folder_key': item.folder_key,
             'periodicidade': item.periodicidade,
             'visivel_app_padrao': item.visivel_app_padrao,
+            # Tipos ilimitados nunca substituem documentos anteriores.
+            'ilimitado': is_free_document_type(item.codigo),
         } for item in items])
 
     @action(detail=False, methods=['get'], url_path='documentos-salvos-simples')
