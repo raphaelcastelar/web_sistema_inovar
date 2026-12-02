@@ -104,7 +104,7 @@ from .serializers import (
 from .page_catalog import sync_page_catalog
 from .utils import gerar_nome_pasta_empresa_padronizado, sanitize_filename_for_upload
 from .folder_structure import FOLDER_DEFINITIONS
-from .document_catalog import is_free_document_type
+from .document_catalog import is_free_document_type, recognize_personnel_document
 from .document_storage import (
     DCTFWEB_DOCUMENT_CONFIG,
     delete_document_file,
@@ -1834,6 +1834,52 @@ class DocumentoEmpresaViewSet(viewsets.ModelViewSet):
             # Tipos ilimitados nunca substituem documentos anteriores.
             'ilimitado': is_free_document_type(item.codigo),
         } for item in items])
+
+    @action(detail=False, methods=['post'], url_path='reconhecer-pessoal')
+    def reconhecer_pessoal(self, request):
+        """Identifica Folha, FGTS e INSS pelo nome, antes do upload.
+
+        Não grava nada: devolve, para cada nome, o tipo reconhecido (ou o motivo
+        de não reconhecer) para a tela enviar sem pedir a classificação.
+        """
+        names = request.data.get('nomes')
+        if not isinstance(names, list) or not names or len(names) > 100:
+            return Response(
+                {'error': 'Informe de 1 a 100 nomes de arquivo.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        company = Empresa.objects.filter(pk=request.data.get('empresa_id')).only('cnpj').first()
+        if not company:
+            return Response({'error': 'Empresa não encontrada.'}, status=status.HTTP_404_NOT_FOUND)
+        company_cnpj = re.sub(r'\D', '', company.cnpj or '')
+        types = {
+            item.codigo: item
+            for item in TipoDocumento.objects.filter(
+                ativo=True, codigo__in=('folha_pagamento', 'guia_fgts', 'guia_inss'),
+            )
+        }
+
+        results = []
+        for name in names:
+            name = str(name or '')
+            result = {'nome': name, 'tipo_documento': None}
+            recognized = recognize_personnel_document(name)
+            document_type = types.get(recognized['codigo']) if recognized else None
+            if not document_type:
+                result['motivo'] = 'O nome do arquivo não segue um padrão conhecido.'
+            elif recognized['cnpj'] and recognized['cnpj'] != company_cnpj:
+                result['motivo'] = 'O CNPJ no nome do arquivo é de outra empresa.'
+            else:
+                result.update({
+                    'tipo_documento': document_type.pk,
+                    'codigo': document_type.codigo,
+                    'tipo_nome': document_type.nome,
+                    'folder_key': document_type.folder_key,
+                    'ano': recognized['ano'],
+                    'mes': recognized['mes'],
+                })
+            results.append(result)
+        return Response(results)
 
     @action(detail=False, methods=['get'], url_path='documentos-salvos-simples')
     def documentos_salvos_simples(self, request):
