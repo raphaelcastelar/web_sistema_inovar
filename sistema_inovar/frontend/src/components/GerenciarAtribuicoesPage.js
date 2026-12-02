@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axiosInstance from '../api/axiosInstance';
-import { motion } from 'framer-motion';
 import { CheckIcon, UserCircleIcon } from '@heroicons/react/24/solid';
 import { InformationCircleIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline';
 import { Link } from 'react-router-dom';
@@ -15,8 +14,10 @@ const GerenciarAtribuicoesPage = () => {
     const [error, setError] = useState('');
     const [isAdmin, setIsAdmin] = useState(null);
 
-    const fetchData = useCallback(() => {
-        setLoading(true);
+    // Primeira carga mostra o esqueleto; recargas (após salvar) atualizam sem piscar a tela.
+    const fetchData = useCallback(({ silent = false } = {}) => {
+        if (!silent) setLoading(true);
+        setError('');
         axiosInstance.get('/api/gerenciamento-atribuicao-data/')
             .then(response => {
                 setFuncionarios(response.data.funcionarios);
@@ -49,7 +50,7 @@ const GerenciarAtribuicoesPage = () => {
     }, [fetchData]);
 
     const handleFuncionarioSelect = (funcionario) => {
-        if (!isAdmin) {
+        if (isAdmin === false) {
             setError('Você não tem permissão para gerenciar atribuições.');
             return;
         }
@@ -59,7 +60,7 @@ const GerenciarAtribuicoesPage = () => {
     };
 
     const handleCompanyToggle = (companyId) => {
-        if (!isAdmin) {
+        if (isAdmin === false) {
             setError('Você não tem permissão para gerenciar atribuições.');
             return;
         }
@@ -74,7 +75,7 @@ const GerenciarAtribuicoesPage = () => {
     };
 
     const handleSaveChanges = () => {
-        if (!isAdmin) {
+        if (isAdmin === false) {
             setError('Você não tem permissão para gerenciar atribuições.');
             return;
         }
@@ -92,7 +93,7 @@ const GerenciarAtribuicoesPage = () => {
             .then(response => {
                 console.log('Resposta /api/salvar-atribuicoes/:', response.data);
                 alert('Atribuições salvas com sucesso!');
-                fetchData();
+                fetchData({ silent: true });
                 // Dispara evento para notificar outras páginas
                 window.dispatchEvent(new CustomEvent('atribuicoesUpdated', {
                     detail: { funcionario_id: selectedFuncionario.id, ids_empresas: Array.from(assignedCompanyIds) }
@@ -106,7 +107,7 @@ const GerenciarAtribuicoesPage = () => {
     };
 
     const handleSelectAll = () => {
-        if (!isAdmin) {
+        if (isAdmin === false) {
             setError('Você não tem permissão para gerenciar atribuições.');
             return;
         }
@@ -116,7 +117,7 @@ const GerenciarAtribuicoesPage = () => {
     };
 
     const handleClearAll = () => {
-        if (!isAdmin) {
+        if (isAdmin === false) {
             setError('Você não tem permissão para gerenciar atribuições.');
             return;
         }
@@ -124,9 +125,8 @@ const GerenciarAtribuicoesPage = () => {
         console.log('Limpando seleção de empresas');
     };
 
-    if (loading) return <p className="p-8 text-center text-gray-500 dark:text-gray-400">Carregando...</p>;
-
-    if (!isAdmin) {
+    // Só bloqueia a tela quando a verificação confirmar que o usuário não é administrador.
+    if (isAdmin === false) {
         return (
             <div className="w-full max-w-none px-0 py-10 text-center text-gray-900 dark:text-gray-100">
                 <ExclamationCircleIcon className="mx-auto h-16 w-16 text-rose-500 dark:text-rose-400" />
@@ -144,10 +144,8 @@ const GerenciarAtribuicoesPage = () => {
         );
     }
 
-    if (error) return <p className="p-8 text-center text-rose-500 dark:text-rose-400">{error}</p>;
-
     return (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full max-w-none space-y-5 px-0 py-2 text-gray-900 dark:text-gray-100 sm:space-y-6 sm:py-4">
+        <div className="w-full max-w-none space-y-5 px-0 py-2 text-gray-900 dark:text-gray-100 sm:space-y-6 sm:py-4">
             <div>
                 <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Administração</p>
                 <h1 className="mt-2 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">Atribuição de Empresas</h1>
@@ -155,17 +153,39 @@ const GerenciarAtribuicoesPage = () => {
                     Selecione um funcionário para definir quais empresas ele pode gerenciar.
                 </p>
             </div>
-            
+
+            {error && (
+                <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
+                    <ExclamationCircleIcon className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                    <span className="flex-1">{error}</span>
+                    <button type="button" onClick={() => fetchData()} className="font-semibold underline-offset-2 hover:underline">
+                        Tentar de novo
+                    </button>
+                </div>
+            )}
+
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
                 <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 lg:col-span-1">
                     <div className="flex items-center justify-between px-2">
                         <h2 className="text-lg font-semibold text-gray-950 dark:text-white">Funcionários</h2>
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                            {funcionarios.length}
+                            {loading ? '–' : funcionarios.length}
                         </span>
                     </div>
-                    <ul className="space-y-1 mt-4 max-h-[70vh] overflow-y-auto">
-                        {funcionarios.map(func => (
+                    <ul className="space-y-1 mt-4 max-h-[70vh] overflow-y-auto" aria-busy={loading}>
+                        {loading && Array.from({ length: 6 }).map((_, index) => (
+                            <li key={`esqueleto-${index}`} className="flex animate-pulse items-center gap-3 p-3" aria-hidden="true">
+                                <span className="h-8 w-8 flex-shrink-0 rounded-full bg-gray-200 dark:bg-gray-800" />
+                                <span className="flex-1 space-y-2">
+                                    <span className="block h-3 w-2/3 rounded bg-gray-200 dark:bg-gray-800" />
+                                    <span className="block h-2.5 w-1/3 rounded bg-gray-200 dark:bg-gray-800" />
+                                </span>
+                            </li>
+                        ))}
+                        {!loading && funcionarios.length === 0 && !error && (
+                            <li className="px-2 py-6 text-center text-sm text-gray-500 dark:text-gray-400">Nenhum funcionário cadastrado.</li>
+                        )}
+                        {!loading && funcionarios.map(func => (
                             <li key={func.id}>
                                 <button
                                     onClick={() => handleFuncionarioSelect(func)}
@@ -197,7 +217,11 @@ const GerenciarAtribuicoesPage = () => {
                         <div className="h-full flex flex-col items-center justify-center text-center text-gray-500 dark:text-gray-400 p-10">
                             <InformationCircleIcon className="h-16 w-16 mb-4 text-gray-300 dark:text-gray-600"/>
                             <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200">Nenhum Funcionário Selecionado</h3>
-                            <p className="text-gray-500 dark:text-gray-400">Selecione um funcionário à esquerda para ver e editar as empresas que ele gerencia.</p>
+                            <p className="text-gray-500 dark:text-gray-400">
+                                {loading
+                                    ? 'Carregando funcionários e empresas…'
+                                    : 'Selecione um funcionário à esquerda para ver e editar as empresas que ele gerencia.'}
+                            </p>
                         </div>
                     ) : (
                         <div>
@@ -259,7 +283,7 @@ const GerenciarAtribuicoesPage = () => {
                     )}
                 </div>
             </div>
-        </motion.div>
+        </div>
     );
 };
 
