@@ -492,10 +492,10 @@ const EmpresaForm = () => {
                 <div>
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                         <div>
-                            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">
+                            <p className="text-xs font-bold text-brass-600 dark:text-brass-400">
                                 Cadastro
                             </p>
-                            <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">
+                            <h1 className="mt-2 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">
                                 {isEditing ? 'Editar Empresa' : 'Cadastrar Nova Empresa'}
                             </h1>
                             <p className="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
@@ -587,23 +587,23 @@ const EmpresaForm = () => {
                             </div>
                             <div className="grid grid-cols-1 gap-4 xl:grid-cols-6">
                                 <div className="relative xl:col-span-3">
-                                    <label htmlFor="nome" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Nome da Empresa</label>
+                                    <label htmlFor="nome" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Nome da Empresa</label>
                                     <BuildingOfficeIcon className="absolute left-3 top-9 h-5 w-5 text-gray-400" />
                                     <input type="text" name="nome" id="nome" value={empresa.nome} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 pl-10 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" required />
                                     <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">O nome é salvo em maiúsculas e sem acentos ou cedilha para manter a pasta sincronizada.</p>
                                 </div>
                                 <div className="relative xl:col-span-3">
-                                    <label htmlFor="cnpj" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">CNPJ</label>
+                                    <label htmlFor="cnpj" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">CNPJ</label>
                                     <UserIcon className="absolute left-3 top-9 h-5 w-5 text-gray-400" />
-                                    <input type="text" name="cnpj" id="cnpj" value={empresa.cnpj} onChange={(event) => setEmpresa((prev) => ({ ...prev, cnpj: formatCnpj(event.target.value) }))} maxLength={18} autoCapitalize="characters" className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 pl-10 font-mono uppercase text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="XX.XXX.XXX/XXXX-00" required />
+                                    <input type="text" name="cnpj" id="cnpj" value={empresa.cnpj} onChange={(event) => setEmpresa((prev) => ({ ...prev, cnpj: formatCnpj(event.target.value) }))} maxLength={18} autoCapitalize="characters" className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 pl-10 tabular-nums text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="XX.XXX.XXX/XXXX-00" required />
                                 </div>
                                 <div className="relative xl:col-span-3">
-                                    <label htmlFor="razao_social" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Razão social</label>
+                                    <label htmlFor="razao_social" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Razão social</label>
                                     <BuildingOfficeIcon className="absolute left-3 top-9 h-5 w-5 text-gray-400" />
                                     <input type="text" name="razao_social" id="razao_social" value={empresa.razao_social} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 pl-10 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                 </div>
                                 <div className="xl:col-span-3">
-                                    <label htmlFor="canal_envio" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Canal de envio</label>
+                                    <label htmlFor="canal_envio" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Canal de envio</label>
                                     <select name="canal_envio" id="canal_envio" value={empresa.canal_envio} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                                         <option value="">Selecione</option>
                                         <option value="WHATSAPP">WhatsApp</option>
@@ -612,12 +612,12 @@ const EmpresaForm = () => {
                                     </select>
                                 </div>
                                 <div className="relative xl:col-span-3">
-                                    <label htmlFor="email" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Email (opcional)</label>
+                                    <label htmlFor="email" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Email (opcional)</label>
                                     <EnvelopeIcon className="absolute left-3 top-9 h-5 w-5 text-gray-400" />
                                     <input type="email" name="email" id="email" value={empresa.email} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 pl-10 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                 </div>
                                 <div className="relative xl:col-span-3">
-                                    <label htmlFor="telefone" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Telefone</label>
+                                    <label htmlFor="telefone" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Telefone</label>
                                     <PhoneIcon className="absolute left-3 top-9 h-5 w-5 text-gray-400" />
                                     <input type="tel" name="telefone" id="telefone" value={empresa.telefone} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 pl-10 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="(XX) XXXXX-XXXX" aria-describedby="telefone-feedback-message" required />
                                     {telefoneFeedback.message && (
@@ -627,11 +627,11 @@ const EmpresaForm = () => {
                                     )}
                                 </div>
                                 <div className="xl:col-span-3">
-                                    <label htmlFor="inicio_atividade" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Início da atividade</label>
+                                    <label htmlFor="inicio_atividade" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Início da atividade</label>
                                     <input type="date" name="inicio_atividade" id="inicio_atividade" value={empresa.inicio_atividade} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                 </div>
                                 <div className="xl:col-span-3">
-                                    <label htmlFor="cliente_desde" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Cliente desde</label>
+                                    <label htmlFor="cliente_desde" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Cliente desde</label>
                                     <input type="date" name="cliente_desde" id="cliente_desde" value={empresa.cliente_desde} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                 </div>
                             </div>
@@ -650,12 +650,12 @@ const EmpresaForm = () => {
                                 </div>
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="relative sm:col-span-2">
-                                        <label htmlFor="endereco" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Endereço</label>
+                                        <label htmlFor="endereco" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Endereço</label>
                                         <MapPinIcon className="absolute left-3 top-9 h-5 w-5 text-gray-400" />
                                         <input type="text" name="endereco" id="endereco" value={empresa.endereco} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 pl-10 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                     </div>
                                     <div className="relative">
-                                        <label htmlFor="numero" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Número</label>
+                                        <label htmlFor="numero" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Número</label>
                                         <MapPinIcon className="absolute left-3 top-9 h-5 w-5 text-gray-400" />
                                         <input type="text" name="numero" id="numero" value={empresa.numero || ''} onChange={handleChange} disabled={empresa.numero === 'S/N'} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 pl-10 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-70 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                         <label className="mt-2 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
@@ -664,22 +664,22 @@ const EmpresaForm = () => {
                                         </label>
                                     </div>
                                     <div className="relative">
-                                        <label htmlFor="cep" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">CEP</label>
+                                        <label htmlFor="cep" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">CEP</label>
                                         <MapPinIcon className="absolute left-3 top-9 h-5 w-5 text-gray-400" />
                                         <input type="text" name="cep" id="cep" value={empresa.cep} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 pl-10 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" placeholder="Ex.: 12345678" maxLength="8" />
                                     </div>
                                     <div className="relative">
-                                        <label htmlFor="cidade" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Cidade</label>
+                                        <label htmlFor="cidade" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Cidade</label>
                                         <MapPinIcon className="absolute left-3 top-9 h-5 w-5 text-gray-400" />
                                         <input type="text" name="cidade" id="cidade" value={empresa.cidade} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 pl-10 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                     </div>
                                     <div className="relative">
-                                        <label htmlFor="bairro" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Bairro</label>
+                                        <label htmlFor="bairro" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Bairro</label>
                                         <MapPinIcon className="absolute left-3 top-9 h-5 w-5 text-gray-400" />
                                         <input type="text" name="bairro" id="bairro" value={empresa.bairro} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 pl-10 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                     </div>
                                     <div className="relative sm:col-span-2">
-                                        <label htmlFor="uf" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">UF</label>
+                                        <label htmlFor="uf" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">UF</label>
                                         <select name="uf" id="uf" value={empresa.uf} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                                 <option value="">Selecione uma UF</option>
                                 {['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO']
@@ -705,7 +705,7 @@ const EmpresaForm = () => {
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
-                                        <label htmlFor="regime_tributario" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Regime tributário</label>
+                                        <label htmlFor="regime_tributario" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Regime tributário</label>
                                         <select name="regime_tributario" id="regime_tributario" value={empresa.regime_tributario} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                                     <option value="">Selecione</option>
                                     {regimeTributarioOptions.map((option) => (
@@ -715,7 +715,7 @@ const EmpresaForm = () => {
                             </div>
 
                             <div>
-                                        <label htmlFor="porte_empresa" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Porte da empresa</label>
+                                        <label htmlFor="porte_empresa" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Porte da empresa</label>
                                         <select name="porte_empresa" id="porte_empresa" value={empresa.porte_empresa} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                                     <option value="">Selecione</option>
                                     {porteEmpresaOptions.map((option) => (
@@ -725,7 +725,7 @@ const EmpresaForm = () => {
                             </div>
 
                             <div>
-                                        <label htmlFor="carteira_clientes" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Carteira de clientes</label>
+                                        <label htmlFor="carteira_clientes" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Carteira de clientes</label>
                                         <select name="carteira_clientes" id="carteira_clientes" value={empresa.carteira_clientes} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                                     <option value="">Selecione</option>
                                     {carteiraClientesOptions.map((option) => (
@@ -735,7 +735,7 @@ const EmpresaForm = () => {
                             </div>
 
                             <div>
-                                        <label htmlFor="anexo_simples" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Anexo do simples</label>
+                                        <label htmlFor="anexo_simples" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Anexo do simples</label>
                                         <select name="anexo_simples" id="anexo_simples" value={empresa.anexo_simples} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                                     <option value="">Selecione</option>
                                     {anexoSimplesOptions.map((option) => (
@@ -745,18 +745,18 @@ const EmpresaForm = () => {
                             </div>
 
                             <div>
-                                <label htmlFor="atividade" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Atividade principal</label>
+                                <label htmlFor="atividade" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Atividade principal</label>
                                 <input type="text" name="atividade" id="atividade" value={empresa.atividade} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                             </div>
 
                             <div>
-                                <label htmlFor="natureza_juridica" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Natureza jurídica</label>
+                                <label htmlFor="natureza_juridica" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Natureza jurídica</label>
                                 <input type="text" name="natureza_juridica" id="natureza_juridica" value={empresa.natureza_juridica} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                             </div>
                         </div>
 
                                 <div className="mt-5">
-                                    <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Grupo de atividade</span>
+                                    <span className="mb-2 block text-xs font-semibold text-gray-500 dark:text-gray-400">Grupo de atividade</span>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 {grupoAtividadeOptions.map((option) => {
                                     const checked = (empresa.grupo_atividade || []).includes(option);
@@ -793,19 +793,19 @@ const EmpresaForm = () => {
 
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div>
-                                        <label htmlFor="qtd_empregados" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Quantidade de empregados</label>
+                                        <label htmlFor="qtd_empregados" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Quantidade de empregados</label>
                                         <input type="number" min="0" step="1" name="qtd_empregados" id="qtd_empregados" value={empresa.qtd_empregados} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                     </div>
                                     <div>
-                                        <label htmlFor="qtd_pro_labore" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Quantidade de pró-labores</label>
+                                        <label htmlFor="qtd_pro_labore" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Quantidade de pró-labores</label>
                                         <input type="number" min="0" step="1" name="qtd_pro_labore" id="qtd_pro_labore" value={empresa.qtd_pro_labore} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                     </div>
                                     <div>
-                                        <label htmlFor="faturamento_mes" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Faturamento do mês</label>
+                                        <label htmlFor="faturamento_mes" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Faturamento do mês</label>
                                         <input type="number" min="0" step="0.01" name="faturamento_mes" id="faturamento_mes" value={empresa.faturamento_mes} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                     </div>
                                     <div>
-                                        <label htmlFor="faturamento_12_meses" className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Faturamento dos últimos 12 meses</label>
+                                        <label htmlFor="faturamento_12_meses" className="block text-xs font-semibold text-gray-500 dark:text-gray-400">Faturamento dos últimos 12 meses</label>
                                         <input type="number" min="0" step="0.01" name="faturamento_12_meses" id="faturamento_12_meses" value={empresa.faturamento_12_meses} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                                     </div>
                                 </div>
@@ -830,7 +830,7 @@ const EmpresaForm = () => {
                                         const campo = `responsavel_${departamento}`;
                                         return (
                                             <div key={campo}>
-                                                <label htmlFor={campo} className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</label>
+                                                <label htmlFor={campo} className="block text-xs font-semibold text-gray-500 dark:text-gray-400">{label}</label>
                                                 <select name={campo} id={campo} value={empresa[campo]} onChange={handleChange} className="mt-1 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 text-gray-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
                                                     <option value="">Sem responsável</option>
                                                     {usuariosPorDepartamento(departamento).map((usuario) => (

@@ -74,7 +74,7 @@ function ResumoCard({ label, value, tone = 'neutral', hint }) {
 
     return (
         <div className={`min-w-0 rounded-lg px-4 py-3 ring-1 ${toneClass}`}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] opacity-70">{label}</p>
+            <p className="text-[11px] font-semibold opacity-70">{label}</p>
             <p className="mt-2 break-words text-2xl font-bold tabular-nums">{value}</p>
             {hint && <p className="mt-1 text-[11px] opacity-70">{hint}</p>}
         </div>
@@ -301,8 +301,8 @@ const CentralParcelamentoSimples = () => {
         <div className="w-full max-w-none space-y-5 px-0 py-2 text-gray-900 dark:text-gray-100 sm:space-y-6 sm:py-4">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                 <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Fiscal</p>
-                    <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Parcelamento do Simples</h1>
+                    <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Fiscal</p>
+                    <h1 className="mt-2 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">Parcelamento do Simples</h1>
                     <p className="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
                         Consulte o parcelamento ordinário ativo por empresa e emita o DAS de cada parcela.
                     </p>
@@ -595,7 +595,7 @@ const CentralParcelamentoSimples = () => {
                                                                                         {formatParcela(parcela.parcela)}
                                                                                     </span>
                                                                                     {index === 0 && (
-                                                                                        <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${toneStyles.amber.badge}`}>
+                                                                                        <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${toneStyles.amber.badge}`}>
                                                                                             Mais antiga
                                                                                         </span>
                                                                                     )}
@@ -622,7 +622,7 @@ const CentralParcelamentoSimples = () => {
                                                                 </tbody>
                                                                 <tfoot className="bg-gray-50 dark:bg-gray-900/70">
                                                                     <tr>
-                                                                        <td className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Total</td>
+                                                                        <td className="px-4 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400">Total</td>
                                                                         <td className="px-4 py-2 text-right text-sm font-bold tabular-nums text-gray-900 dark:text-gray-100">
                                                                             {formatCurrency(somaParcelas(parcelas))}
                                                                         </td>

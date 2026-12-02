@@ -63,7 +63,7 @@ const Relatorios = ({ ambiente }) => {
                     <section className={`${cardClass} p-2`}>
                         {GRUPOS.map(([grupo, itens]) => (
                             <div key={grupo} className="py-1">
-                                <p className="px-2 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">{grupo}</p>
+                                <p className="px-2 pb-1 pt-2 text-[11px] font-bold text-gray-400">{grupo}</p>
                                 {itens.map(([valor, texto]) => (
                                     <button key={valor} type="button" onClick={() => escolher(valor)}
                                         className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors ${tipo === valor ? 'bg-slate-900 font-semibold text-white dark:bg-slate-100 dark:text-slate-950' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800'}`}>
@@ -79,7 +79,7 @@ const Relatorios = ({ ambiente }) => {
                     <div className="flex flex-col gap-3 border-b border-gray-200 pb-4 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3">
                             <span className="grid h-10 w-10 place-items-center rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950"><TableCellsIcon className="h-5 w-5" /></span>
-                            <div><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">Relatório</p><h3 className="text-lg font-semibold">{titulo}</h3></div>
+                            <div><p className="text-[11px] font-bold text-gray-500">Relatório</p><h3 className="text-lg font-semibold">{titulo}</h3></div>
                         </div>
                         <div className="flex flex-wrap gap-2">
                             <button type="button" className={secondaryButtonClass} onClick={() => visualizar()} disabled={carregando}>
@@ -97,7 +97,7 @@ const Relatorios = ({ ambiente }) => {
                             <>
                                 <div className="max-h-[65vh] overflow-auto rounded-lg border border-gray-200 dark:border-gray-800">
                                     <table className="w-full min-w-max border-collapse text-left text-xs">
-                                        <thead className="sticky top-0 z-10 bg-gray-100 text-[10px] uppercase tracking-[0.08em] text-gray-500 shadow-sm dark:bg-gray-800">
+                                        <thead className="sticky top-0 z-10 bg-gray-100 text-[11px] text-gray-500 shadow-sm dark:bg-gray-800">
                                             <tr>{dados.cabecalhos.map((c) => <th key={c} className="whitespace-nowrap px-3 py-3">{c}</th>)}</tr>
                                         </thead>
                                         <tbody>

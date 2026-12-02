@@ -203,22 +203,22 @@ const BoletoMonitorPage = () => {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Identificador</div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">Identificador</div>
                   <div className="text-sm font-medium text-gray-900 dark:text-gray-100 break-all">{b.numero_titulo_cliente || '-'}</div>
                   <div className="mt-1 text-xs text-gray-500 dark:text-gray-400 break-all">Referência bancária: {b.nosso_numero || '-'}</div>
                 </div>
                 <div>
-                  <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Valores</div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">Valores</div>
                   <div className="text-sm text-gray-900 dark:text-gray-100">{formatMoney(b.valor_original)}</div>
                   <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">Pago: {formatMoney(b.valor_pago)}</div>
                 </div>
                 <div>
-                  <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Datas</div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">Datas</div>
                   <div className="text-sm text-gray-900 dark:text-gray-100">Venc.: {formatDate(b.data_vencimento)}</div>
                   <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">Pgto.: {formatDate(b.data_pagamento)}</div>
                 </div>
                 <div>
-                  <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Operacao</div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">Operacao</div>
                   <div className="text-sm text-gray-900 dark:text-gray-100">Op.: {b.numero_operacao || '-'}</div>
                   <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">Origem: {b.numero_convenio || '-'}</div>
                   <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">Detalhes adicionais: {b.carteira || '-'} / {b.variacao_carteira || '-'}</div>
@@ -226,7 +226,7 @@ const BoletoMonitorPage = () => {
               </div>
 
               <div>
-                <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Linha digitavel / codigo</div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">Linha digitavel / codigo</div>
                 <div className="mt-1 break-all text-sm text-gray-900 dark:text-gray-100">{b.linha_digitavel || '-'}</div>
                 <div className="mt-1 break-all text-xs text-gray-500 dark:text-gray-400">{b.codigo_barra || '-'}</div>
               </div>

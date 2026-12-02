@@ -71,7 +71,7 @@ const Texto = ({ nome, rotulo, filtros, alterar, tipo = 'text', placeholder }) =
 const Secao = ({ titulo, children, acao }) => (
     <section className="rounded-lg border border-gray-200 dark:border-gray-800">
         <div className="flex items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-4 py-2 dark:border-gray-800 dark:bg-gray-900/70">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">{titulo}</h3>
+            <h3 className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">{titulo}</h3>
             {acao}
         </div>
         <div className="p-4 text-sm">{children}</div>
@@ -85,7 +85,7 @@ const Pares = ({ dados }) => {
         <dl className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
             {validos.map(([k, v]) => (
                 <div key={k} className="min-w-0">
-                    <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-400">{k}</dt>
+                    <dt className="text-[11px] font-semibold text-gray-400">{k}</dt>
                     <dd className="mt-0.5 break-words text-gray-900 dark:text-gray-100">{v}</dd>
                 </div>
             ))}
@@ -242,7 +242,7 @@ const DetalheDocumento = ({ id, pode, ambientesPermitidos, onFechar, onAtualizad
                             <div className="-m-4 overflow-x-auto">
                                 <table className="min-w-full divide-y divide-gray-100 text-xs dark:divide-gray-800">
                                     <thead><tr>{['#', 'Código', 'Descrição', 'NCM', 'CFOP', 'Quantidade', 'Unitário', 'Total'].map((t) => (
-                                        <th key={t} className="px-4 py-2 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-500">{t}</th>))}</tr></thead>
+                                        <th key={t} className="px-4 py-2 text-left text-[11px] font-semibold text-gray-500">{t}</th>))}</tr></thead>
                                     <tbody className="divide-y divide-gray-100 dark:divide-gray-800">{doc.itens.map((i) => (
                                         <tr key={i.id}>
                                             <td className="px-4 py-2 tabular-nums">{i.numero_item}</td><td className="px-4 py-2">{i.codigo}</td>

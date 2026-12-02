@@ -127,7 +127,7 @@ const StatTile = ({ icon: Icon, label, value, detail, tone = 'slate' }) => {
         <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">{label}</p>
+                    <p className="text-xs font-bold text-gray-500 dark:text-gray-400">{label}</p>
                     <p className="mt-3 text-2xl font-bold text-gray-950 dark:text-white">{value}</p>
                 </div>
                 <div className={`rounded-md p-2.5 ${toneClass}`}>
@@ -302,8 +302,8 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
         <div className="w-full max-w-none space-y-5 px-0 py-2 text-gray-900 dark:text-gray-100 sm:space-y-6 sm:py-4">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                 <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-300">Comunicação</p>
-                    <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Histórico de envios</h1>
+                    <p className="text-xs font-bold text-emerald-600 dark:text-emerald-300">Comunicação</p>
+                    <h1 className="mt-2 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">Histórico de envios</h1>
                     <p className="mt-2 max-w-3xl text-sm text-gray-600 dark:text-gray-400">
                         Leitura rápida dos envios, falhas, empresas acionadas e documentos disparados.
                     </p>
@@ -325,7 +325,7 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                     <div className="border-b border-gray-200 p-5 dark:border-gray-800 lg:border-b-0 lg:border-r">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                             <div>
-                                <p className="text-xs font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">Saúde dos envios</p>
+                                <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Saúde dos envios</p>
                                 <p className={`mt-2 text-5xl font-bold ${healthTone}`}>{summary.rate}%</p>
                             </div>
                             <div className="text-sm text-gray-500 dark:text-gray-400">
@@ -351,7 +351,7 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                     </div>
 
                     <div className="p-5">
-                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">Último movimento</p>
+                        <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Último movimento</p>
                         {summary.last ? (
                             <div className="mt-3">
                                 <div className="flex items-start justify-between gap-3">
@@ -459,7 +459,7 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                 <section className="rounded-lg border border-rose-200 bg-rose-50 p-4 dark:border-rose-900/70 dark:bg-rose-950/20">
                     <div className="flex items-center gap-2 text-rose-800 dark:text-rose-200">
                         <ExclamationTriangleIcon className="h-5 w-5" />
-                        <h2 className="text-sm font-bold uppercase tracking-[0.14em]">Atenção</h2>
+                        <h2 className="text-sm font-bold ">Atenção</h2>
                     </div>
                     <div className="mt-3 grid gap-2 lg:grid-cols-3">
                         {visibleFailures.map((item) => (
@@ -477,7 +477,7 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                     <aside className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                         <div className="flex items-center justify-between gap-3">
                             <div>
-                                <p className="text-xs font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">Radar diário</p>
+                                <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Radar diário</p>
                                 <h2 className="mt-1 text-lg font-bold text-gray-950 dark:text-white">Movimento</h2>
                             </div>
                             <ChartBarIcon className="h-6 w-6 text-emerald-500" />
@@ -508,7 +508,7 @@ const HistoricoWhatsApp = ({ companyName: companyNameProp = null }) => {
                     <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
                         <div className="flex flex-col gap-1 border-b border-gray-200 p-4 dark:border-gray-800 sm:flex-row sm:items-end sm:justify-between">
                             <div>
-                                <p className="text-xs font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">Linha de envios</p>
+                                <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Linha de envios</p>
                                 <h2 className="mt-1 text-lg font-bold text-gray-950 dark:text-white">{summary.total} registro(s)</h2>
                             </div>
                             <p className="text-xs text-gray-500 dark:text-gray-400">Ordenado do mais recente para o mais antigo</p>

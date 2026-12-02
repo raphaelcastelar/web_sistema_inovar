@@ -77,7 +77,7 @@ function SummaryFilter({ label, value, tone = 'neutral', active, onClick }) {
   const hint = onClick ? 'Clique para listar' : 'Dentro dos filtros atuais';
   const content = (
     <div className="flex min-h-8 items-center justify-between gap-3">
-      <span className="text-[10px] font-bold uppercase tracking-[0.14em] opacity-70">{label}</span>
+      <span className="text-[11px] font-bold opacity-70">{label}</span>
       <strong className="text-xl font-bold tabular-nums">{value}</strong>
       <span className="sr-only">{hint}</span>
     </div>
@@ -281,8 +281,8 @@ const CarteiraEmpresasPage = () => {
     <main className="w-full max-w-none space-y-3 px-0 py-1 text-gray-900 dark:text-gray-100 sm:space-y-4 sm:py-2">
       <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-slate-400">Arquivos das empresas</p>
-          <h1 className="mt-1 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Pastas</h1>
+          <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Arquivos das empresas</p>
+          <h1 className="mt-1 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">Pastas</h1>
         </div>
         <button
           type="button"

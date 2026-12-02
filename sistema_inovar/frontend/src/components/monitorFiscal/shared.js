@@ -102,7 +102,7 @@ export const CabecalhoSecao = ({ titulo, descricao, children }) => (
 export const Indicador = ({ titulo, valor, detalhe, icone: Icone, alerta }) => (
     <div className={`${cardClass} p-4`}>
         <div className="flex items-start justify-between gap-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">{titulo}</p>
+            <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">{titulo}</p>
             {Icone && (
                 <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md ${alerta ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
                     <Icone className="h-4 w-4" />
@@ -225,7 +225,7 @@ export const Modal = ({ aberto, onFechar, sobretitulo, titulo, subtitulo, largur
                     >
                         <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
                             <div className="min-w-0">
-                                {sobretitulo && <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#c49a61]">{sobretitulo}</p>}
+                                {sobretitulo && <p className="text-xs font-bold text-brass-600 dark:text-brass-400">{sobretitulo}</p>}
                                 <h2 className="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{titulo}</h2>
                                 {subtitulo && <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">{subtitulo}</div>}
                             </div>

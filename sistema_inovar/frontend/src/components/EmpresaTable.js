@@ -38,7 +38,7 @@ function TableHeader() {
                 {HEADERS.map((header, index) => (
                     <th
                         key={header}
-                        className={`border-b border-gray-200 px-4 py-3 text-left text-[11px] font-bold uppercase tracking-[0.12em] text-gray-500 dark:border-gray-800 dark:text-gray-400 ${index === HEADERS.length - 1 ? 'text-right' : ''}`}
+                        className={`border-b border-gray-200 px-4 py-3 text-left text-[11px] font-bold text-gray-500 dark:border-gray-800 dark:text-gray-400 ${index === HEADERS.length - 1 ? 'text-right' : ''}`}
                     >
                         {header}
                     </th>
@@ -140,7 +140,7 @@ export default function EmpresaTable({
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs tabular-nums text-gray-600 dark:text-gray-300">
+                                    <td className="whitespace-nowrap px-4 py-3.5 text-[13px] tabular-nums text-gray-600 dark:text-gray-300">
                                         {formatCnpj(empresa.cnpj) || '—'}
                                     </td>
                                     <td className="px-4 py-3.5">
@@ -149,7 +149,7 @@ export default function EmpresaTable({
                                     </td>
                                     <td className="px-4 py-3.5">
                                         {empresa.carteira_clientes ? (
-                                            <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                            <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                                                 {empresa.carteira_clientes}
                                             </span>
                                         ) : <span className="text-sm text-gray-400">—</span>}

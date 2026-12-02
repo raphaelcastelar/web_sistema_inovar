@@ -51,7 +51,7 @@ const StatCard = ({ icon: Icon, title, value, color, subtitle, onClick, disabled
   >
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">{title}</p>
+        <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">{title}</p>
         <p className="mt-3 break-words text-2xl font-bold tabular-nums text-gray-950 dark:text-gray-100">{value ?? '...'}</p>
       </div>
       <div className={`shrink-0 rounded-md p-2.5 ${color}`}>
@@ -771,8 +771,8 @@ const InicioPage = () => {
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <motion.div variants={itemVariants} className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Operação</p>
-          <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">
+          <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Operação</p>
+          <h1 className="mt-2 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">
             Dashboard
           </h1>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
@@ -885,7 +885,7 @@ const InicioPage = () => {
                 {isInitialDataLoading ? 'Carregando pendências' : `${tarefasPendentes} pendência(s) por obrigação`}
               </p>
             </div>
-            <span className="rounded-md border border-gray-200 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500 dark:border-gray-700 dark:text-gray-400">
+            <span className="rounded-md border border-gray-200 px-2.5 py-1 text-[11px] font-semibold text-gray-500 dark:border-gray-700 dark:text-gray-400">
               Atual
             </span>
           </div>
@@ -903,7 +903,7 @@ const InicioPage = () => {
                 <Doughnut id="doughnut-chart" data={chartData} options={chartOptions} />
                 <div className="pointer-events-none absolute inset-x-0 top-[38%] flex -translate-y-1/2 flex-col items-center justify-center">
                   <span className="text-2xl font-bold tabular-nums text-gray-950 dark:text-gray-100">{tarefasPendentes}</span>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">pendentes</span>
+                  <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">pendentes</span>
                 </div>
               </>
             )}
@@ -1017,7 +1017,7 @@ const InicioPage = () => {
             >
               <div className="flex items-start justify-between gap-4 border-b border-gray-200 p-5 dark:border-gray-800">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-500">Cobrança de honorário</p>
+                  <p className="text-xs font-semibold text-orange-500">Cobrança de honorário</p>
                   <h2 className="mt-1 text-xl font-bold text-gray-950 dark:text-white">Boletos em aberto</h2>
                   <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     {boletosEmAbertoRows.length} boleto(s) vencido(s), {selectedCobrancaCount} selecionado(s).
@@ -1055,7 +1055,7 @@ const InicioPage = () => {
                 ) : (
                   <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800">
                     <div className="flex flex-col gap-3 border-b border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-950/40 sm:flex-row sm:items-center sm:justify-between">
-                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
+                      <p className="text-xs font-bold text-gray-500 dark:text-gray-400">
                         Selecione uma cobrança para enviar
                       </p>
                       <div className="flex gap-2">
@@ -1077,7 +1077,7 @@ const InicioPage = () => {
                         </button>
                       </div>
                     </div>
-                    <div className="hidden grid-cols-[44px_1.4fr_120px_120px_1fr_120px_110px] gap-3 border-b border-gray-200 bg-gray-50 px-4 py-3 text-xs font-bold uppercase tracking-[0.12em] text-gray-500 dark:border-gray-800 dark:bg-gray-950/40 dark:text-gray-400 lg:grid">
+                    <div className="hidden grid-cols-[44px_1.4fr_120px_120px_1fr_120px_110px] gap-3 border-b border-gray-200 bg-gray-50 px-4 py-3 text-xs font-bold text-gray-500 dark:border-gray-800 dark:bg-gray-950/40 dark:text-gray-400 lg:grid">
                       <span></span>
                       <span>Empresa</span>
                       <span>CNPJ</span>

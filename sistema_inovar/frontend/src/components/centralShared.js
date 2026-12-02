@@ -15,15 +15,15 @@ import { formatCnpj, isValidCnpj, normalizeCnpj } from '../utils/cnpj';
  * Tokens visuais compartilhados por todas as centrais.
  * ------------------------------------------------------------------ */
 export const cardClass = 'rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900';
-export const labelClass = 'mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400';
+export const labelClass = 'mb-1.5 block text-[11px] font-semibold text-gray-500 dark:text-gray-400';
 export const controlClass = 'h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-900 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:ring-slate-500/20';
 export const chipClass = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors';
 export const chipOff = 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700';
 export const chipOn = 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950';
-export const rowActionClass = 'inline-flex h-9 items-center gap-2 rounded-md border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-700 transition-colors hover:border-[#c49a61] hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-[#c49a61] dark:hover:bg-gray-800 dark:disabled:hover:border-gray-700';
+export const rowActionClass = 'inline-flex h-9 items-center gap-2 rounded-md border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-700 transition-colors hover:border-brass-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-brass-500 dark:hover:bg-gray-800 dark:disabled:hover:border-gray-700';
 export const primaryButtonClass = 'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white';
 export const secondaryButtonClass = 'inline-flex h-9 items-center gap-2 rounded-md border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800';
-export const thClass = 'px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400';
+export const thClass = 'px-4 py-3 text-left text-[11px] font-semibold text-gray-500 dark:text-gray-400';
 
 export const toneStyles = {
     emerald: {
@@ -433,7 +433,7 @@ export const EmpresaIdentidade = ({ empresa, alerta }) => (
             <div className="flex flex-wrap items-center gap-2">
                 <p className="break-words text-sm font-semibold leading-tight text-gray-950 dark:text-gray-100">{empresa.nome}</p>
                 {empresa.ativo === false && (
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-900">Inativa</span>
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-900">Inativa</span>
                 )}
             </div>
             <p className="mt-1 text-xs tabular-nums text-gray-500 dark:text-gray-400">{formatCnpj(empresa.cnpj)}</p>

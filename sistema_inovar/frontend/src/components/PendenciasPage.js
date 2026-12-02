@@ -72,7 +72,7 @@ const StatCard = ({ icon: Icon, label, value, detail, tone = 'neutral' }) => (
   <div className={`rounded-lg border p-4 shadow-sm ${toneClasses[tone]}`}>
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] opacity-70">{label}</p>
+        <p className="text-xs font-bold opacity-70">{label}</p>
         <p className="mt-3 text-2xl font-bold tabular-nums">{value}</p>
       </div>
       <Icon className="h-6 w-6 shrink-0 opacity-80" />
@@ -283,8 +283,8 @@ const PendenciasPage = () => {
     >
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-orange-500">Operacao mensal</p>
-          <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Central de Pendencias</h1>
+          <p className="text-xs font-bold text-orange-500">Operacao mensal</p>
+          <h1 className="mt-2 text-3xl tracking-tight font-semibold text-gray-950 dark:text-white sm:text-4xl">Central de Pendencias</h1>
           <p className="mt-2 max-w-3xl text-sm text-gray-600 dark:text-gray-400">
             Leitura inteligente das tarefas que ficaram para tras, usando a mesma janela de vencimento mensal do dashboard.
           </p>
@@ -330,7 +330,7 @@ const PendenciasPage = () => {
                   onClick={() => setAreaFilter(item.area)}
                   className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-left transition hover:bg-white dark:border-gray-800 dark:bg-gray-950/40 dark:hover:bg-gray-900"
                 >
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">{item.area}</p>
+                  <p className="text-xs font-bold text-gray-500 dark:text-gray-400">{item.area}</p>
                   <p className="mt-1 text-sm font-semibold text-gray-900 dark:text-gray-100">{item.vencidas} vencida(s) de {item.total}</p>
                 </button>
               ))}
@@ -342,7 +342,7 @@ const PendenciasPage = () => {
       <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
         <div className="flex flex-col gap-4 border-b border-gray-200 p-4 dark:border-gray-800 xl:flex-row xl:items-end xl:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-500">Fila de trabalho</p>
+            <p className="text-xs font-bold text-orange-500">Fila de trabalho</p>
             <h2 className="mt-1 text-xl font-bold text-gray-950 dark:text-white">
               {statusOptions.find((option) => option.id === statusFilter)?.label || 'Pendencias'}
             </h2>
@@ -425,17 +425,17 @@ const PendenciasPage = () => {
                 </div>
 
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">Tarefa</p>
+                  <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Tarefa</p>
                   <p className="mt-1 text-sm font-semibold text-gray-900 dark:text-gray-100">{item.task.label}</p>
                 </div>
 
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">Vencimento</p>
+                  <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Vencimento</p>
                   <p className="mt-1 text-sm font-semibold text-gray-900 dark:text-gray-100">{formatDate(item.deadline)}</p>
                 </div>
 
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">Responsavel</p>
+                  <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Responsavel</p>
                   <p className="mt-1 truncate text-sm text-gray-700 dark:text-gray-300">{item.responsible}</p>
                 </div>
 
