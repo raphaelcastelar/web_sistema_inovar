@@ -342,7 +342,8 @@ class MobileApiTests(APITestCase):
 
     def test_duplicate_upload_explains_where_the_file_already_is(self):
         self.client.force_authenticate(self.internal_user)
-        fgts = TipoDocumento.objects.get(codigo='guia_fgts')
+        # "Outro" nunca substitui: o mesmo nome no mesmo mês é duplicata.
+        fgts = TipoDocumento.objects.get(codigo='outro_pessoal_guias')
 
         def upload():
             return self.client.post('/api/documentos-empresa/', {
@@ -370,6 +371,32 @@ class MobileApiTests(APITestCase):
             ).count(),
             1,
         )
+
+    def test_recognized_file_with_fixed_name_replaces_current_version(self):
+        self.client.force_authenticate(self.internal_user)
+        fgts = TipoDocumento.objects.get(codigo='guia_fgts')
+
+        def upload(content):
+            return self.client.post('/api/documentos-empresa/', {
+                'empresa': self.company.pk,
+                'folder_key': 'pessoal_guias',
+                'tipo_documento': fgts.pk,
+                'nome_arquivo': 'Guia FGTS - 11-2026.pdf',
+                'ano': '2026',
+                'mes': '11',
+                'caminho_arquivo': SimpleUploadedFile(
+                    'Guia FGTS - 11-2026.pdf', content, content_type='application/pdf',
+                ),
+            }, format='multipart')
+
+        self.assertEqual(upload(b'%PDF-1.4\nprimeira').status_code, 201)
+        self.assertEqual(upload(b'%PDF-1.4\nsegunda').status_code, 201)
+        documents = DocumentoEmpresa.objects.filter(empresa=self.company, tipo_documento=fgts)
+        current = documents.get(status='disponivel')
+        self.assertEqual(current.nome_arquivo, 'Guia FGTS - 11-2026.pdf')
+        self.assertEqual(current.versao, 2)
+        archived = documents.get(status='substituido')
+        self.assertTrue(archived.nome_arquivo.startswith('Guia_FGTS_11_2026_V1_'), archived.nome_arquivo)
 
     def test_sync_classifies_standard_personnel_files(self):
         self.assertEqual(

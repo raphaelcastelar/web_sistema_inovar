@@ -499,8 +499,10 @@ const PastaManager = () => {
         try {
             for (const item of items) {
                 const formData = new FormData();
-                formData.append('caminho_arquivo', item.file);
-                formData.append('nome_arquivo', item.file.name);
+                // Arquivos reconhecidos são guardados com nome de tipo e competência.
+                const storedName = item.storedName || item.file.name;
+                formData.append('caminho_arquivo', item.file, storedName);
+                formData.append('nome_arquivo', storedName);
                 formData.append('empresa', empresaId);
                 formData.append('folder_key', item.folderKey);
                 formData.append('tipo_documento', item.typeId);
@@ -521,7 +523,7 @@ const PastaManager = () => {
             if (sent.length) fetchData();
             if (failed.length) {
                 const intro = failed.length === 1 ? 'Não foi possível enviar 1 arquivo:' : `Não foi possível enviar ${failed.length} arquivos:`;
-                const sentNote = sent.length ? `\n${sent.length} ${sent.length === 1 ? 'arquivo foi enviado' : 'arquivos foram enviados'} normalmente.` : '';
+                const sentNote = sent.length ? `\n${sent.length} ${sent.length === 1 ? 'arquivo foi armazenado' : 'arquivos foram armazenados'} normalmente.` : '';
                 setError(`${intro}\n${failed.map(entry => `• ${entry.message}`).join('\n')}${sentNote}`);
             }
             return { sent, failed };
@@ -565,15 +567,22 @@ const PastaManager = () => {
         });
 
         if (recognized.length) {
-            const items = recognized.map(({ file, result }) => ({
-                file,
-                typeId: String(result.tipo_documento),
-                folderKey: result.folder_key,
+            const items = recognized.map(({ file, result }) => {
                 // A guia DCTFWeb traz a competência no nome; ela prevalece.
-                ano: result.ano || target.year,
-                mes: result.mes || target.month,
-                typeName: result.tipo_nome,
-            }));
+                const ano = result.ano || target.year;
+                const mes = result.mes || target.month;
+                const extension = (file.name.match(/\.[^.]+$/)?.[0] || '.pdf').toLowerCase();
+                return {
+                    file,
+                    typeId: String(result.tipo_documento),
+                    folderKey: result.folder_key,
+                    ano,
+                    mes,
+                    typeName: result.tipo_nome,
+                    // Ex.: "Guia FGTS - 11-2026.pdf"
+                    storedName: `${result.tipo_nome} - ${mes}-${ano}${extension}`,
+                };
+            });
             const outcome = await uploadItems(items);
             if (outcome?.sent.length) {
                 const byType = outcome.sent.reduce((acc, item) => {
@@ -581,7 +590,7 @@ const PastaManager = () => {
                     return acc;
                 }, {});
                 const summary = Object.entries(byType).map(([name, count]) => `${name} (${count})`).join(', ');
-                setUploadNotice(`Reconhecidos e enviados: ${summary}.`);
+                setUploadNotice(`Reconhecidos e armazenados: ${summary}.`);
             }
         }
         if (unrecognized.length) openDocumentTypeModal(unrecognized, target, reasons);

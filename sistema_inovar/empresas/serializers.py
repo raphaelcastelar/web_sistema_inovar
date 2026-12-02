@@ -671,6 +671,22 @@ class DocumentoEmpresaSerializer(serializers.ModelSerializer):
         )
         if instance is not None:
             duplicates = duplicates.exclude(pk=instance.pk)
+        else:
+            # A versão atual do mesmo tipo e competência não é duplicata: o
+            # novo envio a substitui (ela vai para o histórico com outro nome).
+            # Isso importa quando o arquivo recebe nome fixo pelo tipo, como
+            # "Guia FGTS - 11-2026.pdf".
+            document_type = attrs.get('tipo_documento')
+            if (
+                document_type
+                and attrs.get('folder_key') not in ('outros', 'fiscal_xml')
+                and not is_free_document_type(document_type.codigo)
+            ):
+                duplicates = duplicates.exclude(
+                    tipo_documento=document_type,
+                    competencia=attrs.get('competencia', ''),
+                    status='disponivel',
+                )
         if duplicates.exists():
             location = folder_location_label(attrs.get('folder_key'), attrs.get('ano'), attrs.get('mes'))
             raise serializers.ValidationError(
