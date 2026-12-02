@@ -340,6 +340,37 @@ class MobileApiTests(APITestCase):
         self.assertIn('outra empresa', other_company['motivo'])
         self.assertIsNone(unknown['tipo_documento'])
 
+    def test_duplicate_upload_explains_where_the_file_already_is(self):
+        self.client.force_authenticate(self.internal_user)
+        fgts = TipoDocumento.objects.get(codigo='guia_fgts')
+
+        def upload():
+            return self.client.post('/api/documentos-empresa/', {
+                'empresa': self.company.pk,
+                'folder_key': 'pessoal_guias',
+                'tipo_documento': fgts.pk,
+                'nome_arquivo': '0126112675117015-4.pdf',
+                'ano': '2026',
+                'mes': '11',
+                'caminho_arquivo': SimpleUploadedFile(
+                    '0126112675117015-4.pdf', b'%PDF-1.4\nteste', content_type='application/pdf',
+                ),
+            }, format='multipart')
+
+        self.assertEqual(upload().status_code, 201)
+        response = upload()
+        self.assertEqual(response.status_code, 400)
+        message = str(response.data['non_field_errors'][0])
+        self.assertIn('Já existe um arquivo chamado "0126112675117015-4.pdf"', message)
+        self.assertIn('Pessoal › Guias (11/2026)', message)
+        self.assertNotIn('unique set', message)
+        self.assertEqual(
+            DocumentoEmpresa.objects.filter(
+                empresa=self.company, nome_arquivo='0126112675117015-4.pdf',
+            ).count(),
+            1,
+        )
+
     def test_sync_classifies_standard_personnel_files(self):
         self.assertEqual(
             infer_document_type_code('pessoal_guias', '0126112675117015-4.pdf'), 'guia_fgts',

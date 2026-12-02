@@ -94,6 +94,41 @@ const sortYearsForDisplay = (years) => {
 
 const isPersonnelFolder = tipo => String(tipo || '').startsWith('pessoal_');
 
+const UPLOAD_FIELD_LABELS = {
+    ano: 'Ano',
+    mes: 'Mês',
+    tipo_documento: 'Tipo do documento',
+    caminho_arquivo: 'Arquivo',
+    nome_arquivo: 'Nome do arquivo',
+    folder_key: 'Pasta',
+    empresa: 'Empresa',
+};
+
+// Traduz a falha de um envio em uma frase que diga ao usuário o que houve.
+const describeUploadError = err => {
+    const status = err?.response?.status;
+    const data = err?.response?.data;
+    if (!err?.response) return 'sem conexão com o servidor. Verifique a internet e tente de novo.';
+    if (status === 413) return 'o arquivo é grande demais para o servidor aceitar.';
+    if (status === 401 || status === 403) return 'sua sessão expirou ou você não tem permissão para enviar arquivos. Entre de novo no sistema.';
+    if (status >= 500) return 'erro interno no servidor ao salvar o arquivo. Tente de novo; se continuar, avise o suporte.';
+    const messages = [];
+    const collect = (value, label = '') => {
+        if (value == null) return;
+        if (Array.isArray(value)) { value.forEach(item => collect(item, label)); return; }
+        if (typeof value === 'object') {
+            Object.entries(value).forEach(([key, item]) => collect(
+                item,
+                key === 'detail' || key === 'non_field_errors' ? label : (UPLOAD_FIELD_LABELS[key] || key),
+            ));
+            return;
+        }
+        messages.push(label ? `${label}: ${value}` : String(value));
+    };
+    collect(typeof data === 'string' && data.trim().startsWith('<') ? null : data);
+    return messages.join(' ') || `o servidor recusou o arquivo (código ${status}).`;
+};
+
 const getPreviousUploadPeriod = () => {
     const date = new Date();
     date.setMonth(date.getMonth() - 1);
@@ -393,12 +428,15 @@ const PastaManager = () => {
                     await axiosInstance.post('/api/documentos-empresa/', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
                     sent.push(item);
                 } catch (err) {
-                    const responseData = err.response?.data;
-                    failed.push({ item, message: `${item.file.name}: ${responseData?.detail || responseData?.non_field_errors?.[0] || err.message || 'erro no upload'}` });
+                    failed.push({ item, message: `${item.file.name}: ${describeUploadError(err)}` });
                 }
             }
             if (sent.length) fetchData();
-            if (failed.length) setError(`Não foi possível enviar: ${failed.map(entry => entry.message).join(' · ')}`);
+            if (failed.length) {
+                const intro = failed.length === 1 ? 'Não foi possível enviar 1 arquivo:' : `Não foi possível enviar ${failed.length} arquivos:`;
+                const sentNote = sent.length ? `\n${sent.length} ${sent.length === 1 ? 'arquivo foi enviado' : 'arquivos foram enviados'} normalmente.` : '';
+                setError(`${intro}\n${failed.map(entry => `• ${entry.message}`).join('\n')}${sentNote}`);
+            }
             return { sent, failed };
         } finally {
             setUploading(false);
@@ -465,6 +503,7 @@ const PastaManager = () => {
     const requestDocumentType = useCallback(async (acceptedFiles, pastaTipo) => {
         if (!acceptedFiles.length) return;
         setUploadNotice('');
+        setError(null);
         if (pastaTipo === 'outros') {
             const internalOtherType = documentTypes.find(
                 type => type.codigo === 'outro' && type.folder_key === 'outros',
@@ -805,7 +844,7 @@ const PastaManager = () => {
                         
                         <div className="p-4 sm:p-6">
                             {error && (
-                                <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-300">
+                                <div role="alert" className="mb-4 whitespace-pre-line break-words rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-300">
                                     {error}
                                 </div>
                             )}
@@ -902,16 +941,16 @@ const PastaManager = () => {
                                         {pendingUploadFiles.length > 1 ? `Qual é o tipo destes ${pendingUploadFiles.length} arquivos?` : 'Qual é o tipo deste arquivo?'}
                                     </h2>
                                     {pendingUploadFiles.length > 1 || Object.keys(pendingUploadReasons).length ? (
-                                        <ul className="mt-2 max-h-32 max-w-md space-y-1 overflow-y-auto text-sm text-gray-500 dark:text-gray-400">
+                                        <ul className="mt-2 max-h-40 max-w-md space-y-1 overflow-y-auto text-sm text-gray-500 dark:text-gray-400">
                                             {pendingUploadFiles.map(file => (
-                                                <li key={file.name} className="truncate">
+                                                <li key={file.name} className="break-words">
                                                     {file.name}
                                                     {pendingUploadReasons[file.name] && <span className="text-amber-700 dark:text-amber-300"> — {pendingUploadReasons[file.name]}</span>}
                                                 </li>
                                             ))}
                                         </ul>
                                     ) : (
-                                        <p className="mt-1 max-w-md truncate text-sm text-gray-500 dark:text-gray-400">{pendingUploadFiles[0]?.name}</p>
+                                        <p className="mt-1 max-w-md break-words text-sm text-gray-500 dark:text-gray-400">{pendingUploadFiles[0]?.name}</p>
                                     )}
                                 </div>
                                 <button type="button" onClick={closeDocumentTypeModal} disabled={uploading} className="rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 dark:hover:bg-gray-800 dark:hover:text-gray-200">
@@ -919,6 +958,11 @@ const PastaManager = () => {
                                 </button>
                             </div>
                             <div className="space-y-4 p-5">
+                                {error && (
+                                    <div role="alert" className="whitespace-pre-line break-words rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-300">
+                                        {error}
+                                    </div>
+                                )}
                                 <div>
                                     <label htmlFor="upload-document-type" className="mb-2 block text-sm font-semibold text-gray-700 dark:text-gray-200">Tipo do documento</label>
                                     <select
