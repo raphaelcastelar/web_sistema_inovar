@@ -9,7 +9,7 @@ import {
     PrinterIcon,
     TrashIcon
 } from '@heroicons/react/24/outline';
-import LogoContabilidade from '../assets/logo_contabilidade3.png';
+import LogoContabilidade from '../assets/brands/jrdiamond/jr_horizontal_claro.png';
 
 const monthNames = [
     'janeiro',
@@ -780,7 +780,7 @@ th { background: #e5e7eb; }
 
             <section id="relacao-faturamento-report" className="mt-6 bg-white p-8 text-gray-950 shadow-lg print:mt-0">
                 <div className="flex items-start justify-between gap-4">
-                    <img src={LogoContabilidade} alt="Inovar Contabilidade" className="report-logo h-auto w-32 object-contain" />
+                    <img src={LogoContabilidade} alt="JR Diamond Contabilidade" className="report-logo h-auto w-32 object-contain" />
                     <div className="text-right">
                         <div className="text-sm font-semibold ">{mode}</div>
                         <div className="mt-6 text-sm">{localidade}, {issueDateText}</div>

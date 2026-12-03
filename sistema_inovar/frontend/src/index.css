@@ -83,7 +83,7 @@ code {
 
 /* Barra de rolagem discreta do menu lateral. */
 .navbar-scroll {
-  scrollbar-color: rgba(180, 137, 58, 0.35) transparent;
+  scrollbar-color: rgba(61, 134, 219, 0.35) transparent;
   scrollbar-width: thin;
 }
 
@@ -97,11 +97,11 @@ code {
 
 .navbar-scroll::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background-color: rgba(220, 226, 223, 0.18);
+  background-color: rgba(223, 226, 232, 0.18);
 }
 
 .navbar-scroll:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(180, 137, 58, 0.55);
+  background-color: rgba(61, 134, 219, 0.55);
 }
 
 /* Cadastro de empresas: acompanha a linguagem visual das demais telas do sistema. */

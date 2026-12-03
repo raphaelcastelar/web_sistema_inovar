@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance';
 import { EyeIcon, EyeSlashIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline';
-import LogoContabilidade from '../assets/logo_contabilidade.png';
+import LogoContabilidade from '../assets/brands/jrdiamond/jr_horizontal_escuro.png';
 
 const inputClass =
     'h-11 w-full rounded-md border border-gray-300 bg-white px-3 text-[15px] text-gray-900 shadow-sm transition-colors ' +
@@ -49,19 +49,19 @@ const LoginPage = () => {
             <section className="relative flex flex-col justify-between overflow-hidden bg-slate-950 px-6 py-8 text-white sm:px-10 lg:py-12">
                 <div
                     aria-hidden="true"
-                    className="login-lamp pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_35%_0%,rgba(196,154,76,0.22),transparent_70%)]"
+                    className="login-lamp pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_35%_0%,rgba(90,156,229,0.22),transparent_70%)]"
                 />
                 <img
                     src={LogoContabilidade}
-                    alt="Inovar Contabilidade"
-                    className="relative h-auto w-36 object-contain object-left lg:w-44"
+                    alt="JR Diamond Contabilidade"
+                    className="relative h-auto w-56 object-contain object-left lg:w-72"
                 />
                 <div className="relative mt-10 hidden max-w-sm lg:block">
                     <p className="text-2xl font-semibold leading-snug tracking-tight text-white">
                         Empresas, obrigações fiscais, honorários e tarefas do escritório em um só lugar.
                     </p>
                     <p className="mt-4 text-sm leading-relaxed text-slate-200/70">
-                        Acesso restrito à equipe Inovar. Use o mesmo usuário de sempre.
+                        Acesso restrito à equipe JR Diamond. Use o mesmo usuário de sempre.
                     </p>
                 </div>
             </section>
@@ -69,7 +69,7 @@ const LoginPage = () => {
             <section className="flex items-start justify-center px-6 py-12 sm:items-center sm:px-10">
                 <form onSubmit={handleLogin} className="w-full max-w-sm">
                     <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">
-                        Entrar no Sistema Inovar
+                        Entrar no Sistema JR Diamond
                     </h1>
                     <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
                         Informe seu usuário e senha.

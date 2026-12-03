@@ -36,7 +36,7 @@ import { usePageAccess } from '../context/PageAccessContext';
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, PointElement, LineElement, Filler);
 
-const taskChartPalette = ['#a7c7e7', '#b8d8be', '#f6d6ad', '#d7c4f2', '#f4b6c2'];
+const taskChartPalette = ['#a7c7e7', '#b8d8be', '#b0d0f5', '#d7c4f2', '#f4b6c2'];
 
 const StatCard = ({ icon: Icon, title, value, color, subtitle, onClick, disabled }) => {
   const MotionTag = onClick ? motion.button : motion.div;
@@ -564,9 +564,9 @@ const InicioPage = () => {
       {
         label: 'Gerados',
         data: boletoVolumePoints.map((point) => point.gerados),
-        borderColor: '#c8a46d',
-        backgroundColor: 'rgba(200, 164, 109, 0.18)',
-        pointBackgroundColor: '#c8a46d',
+        borderColor: '#7fb2ec',
+        backgroundColor: 'rgba(127, 178, 236, 0.18)',
+        pointBackgroundColor: '#7fb2ec',
         pointBorderColor: '#ffffff',
         fill: true,
         tension: 0.38,

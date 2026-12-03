@@ -284,7 +284,7 @@ const CentralSituacaoFiscal = () => {
         <div className="w-full max-w-none space-y-5 px-0 py-2 text-gray-900 dark:text-gray-100 sm:space-y-6 sm:py-4">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                 <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#c49a61]">Fiscal</p>
+                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#5a9ce5]">Fiscal</p>
                     <h1 className="mt-2 font-serif text-3xl font-semibold text-gray-950 dark:text-white sm:text-4xl">Situação Fiscal</h1>
                     <p className="mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
                         Emita o Relatório de Situação Fiscal do e-CAC de cada empresa pelo Integra Contador (SITFIS).

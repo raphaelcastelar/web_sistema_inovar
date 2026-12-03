@@ -15,8 +15,8 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
 const SERIES = [
     { chave: 'entrada', rotulo: 'Entradas', cor: '#475569' },
-    { chave: 'saida', rotulo: 'Saídas', cor: '#c49a61' },
-    { chave: 'servico_prestado', rotulo: 'Serviços prestados', cor: '#0f766e' },
+    { chave: 'saida', rotulo: 'Saídas', cor: '#5a9ce5' },
+    { chave: 'servico_prestado', rotulo: 'Serviços prestados', cor: '#0f3c76' },
     { chave: 'servico_tomado', rotulo: 'Serviços tomados', cor: '#94a3b8' },
 ];
 

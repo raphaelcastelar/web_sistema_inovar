@@ -24,7 +24,7 @@ import {
     TableCellsIcon,
     CalendarDaysIcon,
 } from '@heroicons/react/24/outline';
-import LogoContabilidade from '../assets/logo_contabilidade2.png';
+import LogoContabilidade from '../assets/brands/jrdiamond/jr_horizontal_escuro.png';
 import ThemeToggle from './ThemeToggle';
 import axiosInstance from '../api/axiosInstance';
 import { usePageAccess } from '../context/PageAccessContext';
@@ -152,7 +152,7 @@ const Navbar = () => {
                 <span
                     aria-hidden="true"
                     className={`absolute inset-y-1.5 left-0 w-[2px] rounded-full transition-opacity ${
-                        isActive ? 'bg-brass-400 opacity-100 shadow-[0_0_10px_1px_rgba(196,154,76,0.55)]' : 'opacity-0'
+                        isActive ? 'bg-brass-400 opacity-100 shadow-[0_0_10px_1px_rgba(90,156,229,0.55)]' : 'opacity-0'
                     }`}
                 />
                 <Icon className={`h-4 w-4 flex-shrink-0 ${isActive ? 'text-brass-300' : 'text-slate-300/60 group-hover:text-slate-100'}`} />
@@ -166,15 +166,15 @@ const Navbar = () => {
             {/* Luz da cúpula: brilho quente que desce do topo e some antes do menu. */}
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_70%_60%_at_30%_0%,rgba(196,154,76,0.16),transparent_70%)]"
+                className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_70%_60%_at_30%_0%,rgba(90,156,229,0.16),transparent_70%)]"
             />
             <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-px bg-white/[0.06]" />
 
             <div className="relative flex min-h-16 flex-shrink-0 items-center px-4 pb-2 pt-4">
                 <img
                     src={LogoContabilidade}
-                    alt="Inovar Contabilidade"
-                    className="block h-auto max-h-16 w-[8.5rem] object-contain object-left"
+                    alt="JR Diamond Contabilidade"
+                    className="block h-auto max-h-16 w-[13rem] object-contain object-left"
                 />
             </div>
 
@@ -248,7 +248,7 @@ const Navbar = () => {
                 >
                     <Bars3Icon className="h-6 w-6" />
                 </button>
-                <img src={LogoContabilidade} alt="Inovar Contabilidade" className="h-10 w-auto object-contain" />
+                <img src={LogoContabilidade} alt="JR Diamond Contabilidade" className="h-8 w-auto object-contain" />
                 <ThemeToggle />
             </header>
 
