@@ -300,6 +300,26 @@ DCTFWEB_SERVICOS_DOCUMENTO = {
 }
 
 
+# Competência "AAAA13" identifica a DCTFWeb anual do 13º salário (categoria
+# GERAL_13o_SALARIO = 41). Para ela o SERPRO exige só o anoPA: o mesPA não pode
+# ser enviado. Dezembro ("AAAA12") continua sendo a declaração mensal (40).
+DCTFWEB_MES_DECIMO_TERCEIRO = '13'
+DCTFWEB_CATEGORIA_MENSAL = 40
+DCTFWEB_CATEGORIA_DECIMO_TERCEIRO = 41
+
+
+def is_periodo_decimo_terceiro(periodo_apuracao):
+    periodo = re.sub(r'\D', '', str(periodo_apuracao or ''))
+    return len(periodo) == 6 and periodo[4:] == DCTFWEB_MES_DECIMO_TERCEIRO
+
+
+def _dados_periodo_dctfweb(periodo_apuracao, categoria_mensal):
+    """Monta categoria/anoPA/mesPA conforme a competência ser mensal ou o 13º."""
+    if is_periodo_decimo_terceiro(periodo_apuracao):
+        return {"categoria": DCTFWEB_CATEGORIA_DECIMO_TERCEIRO, "anoPA": periodo_apuracao[:4]}
+    return {"categoria": categoria_mensal, "anoPA": periodo_apuracao[:4], "mesPA": periodo_apuracao[4:]}
+
+
 def _mensagem_erro_dctfweb(resposta, padrao):
     """Prioriza erros/avisos de negócio e ignora a mensagem protocolar de sucesso."""
     mensagens = (resposta or {}).get('mensagens') or []
@@ -356,7 +376,7 @@ def _extrair_numero_recibo_pdf(dados_internos):
 
 def _consultar_ultimo_recibo_dctfweb(tokens, cnpj_empresa, periodo_apuracao, cnpj_contratante):
     """Obtém os dados da declaração DCTFWeb mais recente sem informar recibo."""
-    dados = {"categoria": 40, "anoPA": periodo_apuracao[:4], "mesPA": periodo_apuracao[4:]}
+    dados = _dados_periodo_dctfweb(periodo_apuracao, DCTFWEB_CATEGORIA_MENSAL)
     payload = {
         "contratante": {"numero": cnpj_contratante, "tipo": 2},
         "autorPedidoDados": {"numero": cnpj_contratante, "tipo": 2},
@@ -424,11 +444,7 @@ def obter_documento_dctfweb_serpro(cnpj_empresa, periodo_apuracao, id_servico, n
         if not numero_recibo:
             return {"sucesso": False, "erro": erro, "detalhes": detalhes}
 
-    dados = {
-        "categoria": configuracao["categoria"],
-        "anoPA": periodo_apuracao[:4],
-        "mesPA": periodo_apuracao[4:],
-    }
+    dados = _dados_periodo_dctfweb(periodo_apuracao, configuracao["categoria"])
     if numero_recibo:
         dados["numeroReciboEntrega"] = int(numero_recibo)
     payload = {

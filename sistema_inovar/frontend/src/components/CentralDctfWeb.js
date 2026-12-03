@@ -68,10 +68,11 @@ const CentralDctfWeb = () => (
         descricao="Consulte e gere as guias, recibos e declarações DCTFWeb por empresa e competência."
         storageKey="centralDctfWebFiltros"
         periodoLabel="Competência"
-        observacao="Será utilizada automaticamente a declaração mais recente da competência selecionada acima."
+        observacao="Será utilizada automaticamente a declaração mais recente da competência selecionada acima. Para a DCTFWeb anual do 13º salário, escolha “13º Salário (anual)” no mês; “Dezembro” é a declaração mensal de dezembro."
         services={services}
         extraFilters={extraFilters}
         compartilhamento={compartilhamentoDctfWeb}
+        permiteDecimoTerceiro
     />
 );
 
