@@ -21,6 +21,7 @@ import {
     cardClass,
     chipClass,
     chipOff,
+    chipOn,
     controlClass,
     downloadBlobResponse,
     labelClass,
@@ -39,6 +40,15 @@ const MONTHS = [
     ['05', 'Maio'], ['06', 'Junho'], ['07', 'Julho'], ['08', 'Agosto'],
     ['09', 'Setembro'], ['10', 'Outubro'], ['11', 'Novembro'], ['12', 'Dezembro'],
 ];
+
+// Mês "13" representa a declaração anual do 13º salário (ex.: DCTFWeb
+// categoria GERAL_13o_SALARIO), diferente da competência mensal de dezembro.
+const MES_DECIMO_TERCEIRO = '13';
+const OPCAO_DECIMO_TERCEIRO = [MES_DECIMO_TERCEIRO, '13º Salário (anual)'];
+
+const formatCompetencia = (month, year) => (
+    month === MES_DECIMO_TERCEIRO ? `13º salário/${year}` : `${month}/${year}`
+);
 
 const shiftCompetencia = (monthsBack) => {
     const reference = new Date();
@@ -75,6 +85,7 @@ const CentralDocumentosPage = ({
     observacao,
     periodoLabel = 'Competência',
     compartilhamento = null,
+    permiteDecimoTerceiro = false,
 }) => {
     const cancelBatchRef = useRef(false);
     const inicial = useMemo(() => shiftCompetencia(0), []);
@@ -95,15 +106,19 @@ const CentralDocumentosPage = ({
 
     // Restaura a competência salva na última visita.
     useEffect(() => {
-        if (filtros.stored?.month) setMonth(filtros.stored.month);
+        const storedMonth = filtros.stored?.month;
+        if (storedMonth && (storedMonth !== MES_DECIMO_TERCEIRO || permiteDecimoTerceiro)) setMonth(storedMonth);
         if (filtros.stored?.year) setYear(filtros.stored.year);
-    }, [filtros.stored]);
+    }, [filtros.stored, permiteDecimoTerceiro]);
 
     useEffect(() => {
         if (loadError) setFeedback({ type: 'error', text: loadError });
     }, [loadError]);
 
     const periodo = `${year}${month}`;
+    const isDecimoTerceiro = month === MES_DECIMO_TERCEIRO;
+    const competenciaLabel = formatCompetencia(month, year);
+    const monthOptions = permiteDecimoTerceiro ? [...MONTHS, OPCAO_DECIMO_TERCEIRO] : MONTHS;
 
     const years = useMemo(() => {
         const current = new Date().getFullYear();
@@ -150,10 +165,10 @@ const CentralDocumentosPage = ({
         try {
             const response = await service.request({ cnpj: cnpjLimpo, periodo });
             downloadBlobResponse(response, service.filename({ cnpjLimpo, periodo }));
-            const text = `${service.label} de ${empresa.nome} (${month}/${year}) baixado com sucesso!`;
+            const text = `${service.label} de ${empresa.nome} (${competenciaLabel}) baixado com sucesso!`;
             setRowStatus((current) => ({
                 ...current,
-                [empresa.id]: { ok: true, label: service.label, competencia: `${month}/${year}`, message: text },
+                [empresa.id]: { ok: true, label: service.label, competencia: competenciaLabel, message: text },
             }));
             return { ok: true, message: text };
         } catch (error) {
@@ -161,7 +176,7 @@ const CentralDocumentosPage = ({
             const text = await readBlobError(error, service.errorMessage);
             setRowStatus((current) => ({
                 ...current,
-                [empresa.id]: { ok: false, label: service.label, competencia: `${month}/${year}`, message: text },
+                [empresa.id]: { ok: false, label: service.label, competencia: competenciaLabel, message: text },
             }));
             return { ok: false, message: text };
         } finally {
@@ -171,7 +186,7 @@ const CentralDocumentosPage = ({
                 return next;
             });
         }
-    }, [periodo, month, year]);
+    }, [periodo, competenciaLabel]);
 
     const handleSingle = async (empresa, service) => {
         setFeedback(null);
@@ -265,7 +280,7 @@ const CentralDocumentosPage = ({
                 [empresa.id]: {
                     ok: true,
                     label: channel === 'email' ? 'Enviado por e-mail' : 'Enviado por WhatsApp',
-                    competencia: `${month}/${year}`,
+                    competencia: competenciaLabel,
                     message: text,
                 },
             }));
@@ -354,7 +369,7 @@ const CentralDocumentosPage = ({
                             <label className={labelClass}>{periodoLabel}</label>
                             <div className="relative">
                                 <select value={month} onChange={(event) => setMonth(event.target.value)} className={`${controlClass} appearance-none pr-9 font-medium`}>
-                                    {MONTHS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                    {monthOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                 </select>
                                 <CalendarDaysIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
                             </div>
@@ -369,9 +384,19 @@ const CentralDocumentosPage = ({
                     <div className="flex flex-wrap items-center gap-2">
                         <button type="button" onClick={() => applyCompetencia(0)} className={`${chipClass} ${chipOff}`}>Mês atual</button>
                         <button type="button" onClick={() => applyCompetencia(1)} className={`${chipClass} ${chipOff}`}>Mês anterior</button>
+                        {permiteDecimoTerceiro && (
+                            <button
+                                type="button"
+                                onClick={() => setMonth(MES_DECIMO_TERCEIRO)}
+                                className={`${chipClass} ${isDecimoTerceiro ? chipOn : chipOff}`}
+                                title="Declaração anual do 13º salário (não é o recálculo de dezembro)"
+                            >
+                                13º salário
+                            </button>
+                        )}
                         <span className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold tabular-nums text-white dark:bg-slate-100 dark:text-slate-950">
                             <CalendarDaysIcon className="h-4 w-4" />
-                            {month}/{year}
+                            {competenciaLabel}
                         </span>
                     </div>
                 </div>
@@ -397,7 +422,7 @@ const CentralDocumentosPage = ({
                         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                             <div className="text-sm text-gray-700 dark:text-gray-200">
                                 <span className="font-semibold tabular-nums">{selectedIds.length}</span> empresa(s) selecionada(s) ·
-                                competência <span className="font-semibold tabular-nums">{month}/{year}</span>
+                                competência <span className="font-semibold tabular-nums">{competenciaLabel}</span>
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 {services.map((service) => {
@@ -578,7 +603,7 @@ const CentralDocumentosPage = ({
                                                                 disabled={!cnpjValido || isPending || isBatchRunning}
                                                                 className={rowActionClass}
                                                                 title={cnpjValido
-                                                                    ? `${service.label} · competência ${month}/${year}`
+                                                                    ? `${service.label} · competência ${competenciaLabel}`
                                                                     : 'Corrija o CNPJ no cadastro da empresa para usar este serviço'}
                                                             >
                                                                 {isPending
@@ -594,7 +619,7 @@ const CentralDocumentosPage = ({
                                                             onClick={() => openShareModal(empresa)}
                                                             disabled={!cnpjValido || isBatchRunning}
                                                             className={`${rowActionClass} border-emerald-200 text-emerald-700 hover:border-emerald-400 dark:border-emerald-900 dark:text-emerald-300 dark:hover:border-emerald-700`}
-                                                            title={`Enviar documento já salvo da competência ${month}/${year}`}
+                                                            title={`Enviar documento já salvo da competência ${competenciaLabel}`}
                                                         >
                                                             <PaperAirplaneIcon className="h-4 w-4" />
                                                             Enviar
@@ -610,7 +635,7 @@ const CentralDocumentosPage = ({
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-900/70 dark:text-gray-400">
                         <span>Exibindo {filteredEmpresas.length} de {empresas.length} empresas</span>
-                        <span>Documentos gerados para a competência <span className="font-semibold tabular-nums text-gray-700 dark:text-gray-200">{month}/{year}</span></span>
+                        <span>Documentos gerados para a competência <span className="font-semibold tabular-nums text-gray-700 dark:text-gray-200">{competenciaLabel}</span></span>
                     </div>
                 </div>
             )}
@@ -636,7 +661,7 @@ const CentralDocumentosPage = ({
                         >
                             <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
                                 <div className="min-w-0">
-                                    <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Documentos salvos · {month}/{year}</p>
+                                    <p className="text-xs font-bold text-brass-600 dark:text-brass-400">Documentos salvos · {competenciaLabel}</p>
                                     <h2 id="share-document-title" className="mt-1 truncate text-xl font-semibold text-gray-950 dark:text-white">
                                         Enviar {compartilhamento.label}
                                     </h2>

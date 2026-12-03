@@ -343,12 +343,16 @@ class DctfWebView(MobileAPIView):
             if not doc.ano or not doc.mes:
                 continue
             competence = f'{doc.ano}-{str(doc.mes).zfill(2)}-01'
+            # A guia do 13º salário fica em dezembro, com competência "AAAA13".
+            decimo_terceiro = len(doc.competencia or '') == 6 and doc.competencia.endswith('13')
             result.append({
                 'id': doc.pk, 'competencia': competence, 'status': 'transmitida',
-                'status_display': 'Guia disponível', 'valor_debito': '0.00',
+                'status_display': 'Guia do 13º salário' if decimo_terceiro else 'Guia disponível',
+                'valor_debito': '0.00',
                 'vencimento': None, 'numero_recibo': None, 'transmitida_em': None,
                 'recibo': None, 'darf': _document_url(request, doc),
-                'observacao': None, 'atualizada_em': doc.criado_em,
+                'observacao': '13º salário' if decimo_terceiro else None,
+                'atualizada_em': doc.criado_em,
             })
         return Response(result)
 

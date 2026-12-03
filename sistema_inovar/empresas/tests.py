@@ -1,4 +1,6 @@
+import base64
 import importlib
+import json
 import datetime
 import urllib.parse
 import os
@@ -37,7 +39,7 @@ from .views import (
     normalize_bb_emission_date,
     responder_com_boleto_honorario_existente,
 )
-from .serpro_service import gerar_das_serpro, orquestrar_consulta_extrato
+from .serpro_service import gerar_das_serpro, obter_documento_dctfweb_serpro, orquestrar_consulta_extrato
 from .document_storage import (
     _atomic_storage_write,
     delete_document_file,
@@ -388,7 +390,8 @@ class BuscaDocumentosDctfWebSalvosTest(SimpleTestCase):
         ))
 
     def test_rejeita_competencia_invalida(self):
-        request = SimpleNamespace(query_params={'empresa_id': '7', 'periodo': '202613'})
+        # "202613" é válido (DCTFWeb do 13º salário); mês 14 não existe.
+        request = SimpleNamespace(query_params={'empresa_id': '7', 'periodo': '202614'})
         response = DocumentoEmpresaViewSet().documentos_salvos_dctfweb(request)
 
         self.assertEqual(response.status_code, 400)
@@ -974,6 +977,88 @@ class ArmazenamentoDctfWebTest(TestCase):
                 self.assertEqual(call['defaults']['competencia'], '202608')
                 self.assertEqual(call['defaults']['origem'], 'api')
                 self.assertIs(result, saved_document)
+
+
+class DctfWebDecimoTerceiroSerproTest(SimpleTestCase):
+    """A competência AAAA13 deve gerar a DCTFWeb do 13º (categoria 41, sem mesPA)."""
+    tokens = {'access_token': 'access', 'jwt_token': 'jwt'}
+
+    def _resposta_pdf(self):
+        return _serpro_response(200, {
+            'dados': json.dumps({'PDFByteArrayBase64': base64.b64encode(b'%PDF-teste').decode()}),
+            'mensagens': [],
+        })
+
+    def _dados_enviados(self, call):
+        return json.loads(call.kwargs['json']['pedidoDados']['dados'])
+
+    @patch('empresas.serpro_service.get_serpro_token', return_value=tokens)
+    @patch('empresas.serpro_service.requests.post')
+    def test_decimo_terceiro_usa_categoria_41_sem_mes(self, post_mock, _token_mock):
+        for service_id in ('CONSRECIBO32', 'CONSDECCOMPLETA33'):
+            with self.subTest(service_id=service_id):
+                post_mock.reset_mock()
+                post_mock.return_value = self._resposta_pdf()
+
+                resultado = obter_documento_dctfweb_serpro('51541297000133', '202613', service_id)
+
+                self.assertTrue(resultado['sucesso'], resultado)
+                self.assertEqual(self._dados_enviados(post_mock.call_args), {'categoria': 41, 'anoPA': '2026'})
+
+    @patch('empresas.serpro_service.get_serpro_token', return_value=tokens)
+    @patch('empresas.serpro_service.requests.post')
+    def test_guia_do_decimo_terceiro_busca_recibo_da_declaracao_anual(self, post_mock, _token_mock):
+        recibo = _serpro_response(200, {'dados': json.dumps({'numeroReciboEntrega': 123456}), 'mensagens': []})
+        post_mock.side_effect = [recibo, self._resposta_pdf()]
+
+        resultado = obter_documento_dctfweb_serpro('51541297000133', '202613', 'GERARGUIA31')
+
+        self.assertTrue(resultado['sucesso'], resultado)
+        consulta, emissao = post_mock.call_args_list
+        self.assertEqual(self._dados_enviados(consulta), {'categoria': 41, 'anoPA': '2026'})
+        self.assertEqual(
+            self._dados_enviados(emissao),
+            {'categoria': 41, 'anoPA': '2026', 'numeroReciboEntrega': 123456},
+        )
+
+    @patch('empresas.serpro_service.get_serpro_token', return_value=tokens)
+    @patch('empresas.serpro_service.requests.post')
+    def test_dezembro_continua_sendo_declaracao_mensal(self, post_mock, _token_mock):
+        post_mock.return_value = self._resposta_pdf()
+
+        obter_documento_dctfweb_serpro('51541297000133', '202612', 'CONSDECCOMPLETA33')
+
+        self.assertEqual(
+            self._dados_enviados(post_mock.call_args),
+            {'categoria': 'GERAL_MENSAL', 'anoPA': '2026', 'mesPA': '12'},
+        )
+
+
+class ArmazenamentoDctfWebDecimoTerceiroTest(TestCase):
+    @patch('empresas.document_storage._atomic_storage_write')
+    @patch('empresas.document_storage.DocumentoEmpresa.objects.select_for_update')
+    @patch('empresas.document_storage.find_empresa_by_cnpj')
+    def test_salva_na_pasta_de_dezembro_sem_substituir_a_mensal(
+        self, find_empresa_mock, select_for_update_mock, atomic_write_mock,
+    ):
+        empresa = Empresa(pk=3, nome='EMPRESA TESTE', cnpj='12.345.678/0001-90')
+        find_empresa_mock.return_value = empresa
+        manager = select_for_update_mock.return_value
+        expected_filename = 'GUIA_DCTFWEB_13_SALARIO_12345678000190_2026.pdf'
+        manager.update_or_create.return_value = (SimpleNamespace(nome_arquivo=expected_filename), True)
+
+        save_generated_dctfweb.__wrapped__('12.345.678/0001-90', '202613', 'GERARGUIA31', b'%PDF-13')
+
+        written_name = atomic_write_mock.call_args.args[1].replace('\\', '/')
+        self.assertEqual(written_name, f'EMPRESA TESTE/PESSOAL/GUIAS/2026/12/{expected_filename}')
+        call = manager.update_or_create.call_args.kwargs
+        self.assertEqual(call['nome_arquivo'], expected_filename)
+        self.assertEqual((call['ano'], call['mes']), ('2026', '12'))
+        self.assertEqual(call['defaults']['competencia'], '202613')
+
+    def test_recusa_mes_14(self):
+        with self.assertRaises(ValueError):
+            save_generated_dctfweb.__wrapped__('12.345.678/0001-90', '202614', 'GERARGUIA31', b'%PDF-x')
 
 
 class ArmazenamentoDocumentosFiscaisTest(TestCase):

@@ -1946,7 +1946,8 @@ class DocumentoEmpresaViewSet(viewsets.ModelViewSet):
         """Localiza os documentos DCTFWeb já salvos na competência, sem consultar o SERPRO."""
         empresa_id = request.query_params.get('empresa_id')
         periodo = re.sub(r'\D', '', request.query_params.get('periodo') or '')
-        if not empresa_id or not re.fullmatch(r'\d{4}(0[1-9]|1[0-2])', periodo):
+        # "AAAA13" é a DCTFWeb do 13º salário.
+        if not empresa_id or not re.fullmatch(r'\d{4}(0[1-9]|1[0-3])', periodo):
             return Response(
                 {'error': 'Informe a empresa e uma competência válida no formato YYYYMM.'},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -3754,8 +3755,9 @@ def documento_dctfweb_api(request, id_servico):
     periodo = ''.join(filter(str.isdigit, str(request.data.get('periodo', ''))))
     if len(cnpj) != 14:
         return Response({"error": "Informe um CNPJ válido com 14 dígitos."}, status=status.HTTP_400_BAD_REQUEST)
-    if len(periodo) != 6 or not 1 <= int(periodo[4:]) <= 12:
-        return Response({"error": "Informe uma competência válida no formato YYYYMM."}, status=status.HTTP_400_BAD_REQUEST)
+    # Mês "13" (AAAA13) seleciona a DCTFWeb do 13º salário, não um recálculo de dezembro.
+    if len(periodo) != 6 or not 1 <= int(periodo[4:]) <= 13:
+        return Response({"error": "Informe uma competência válida no formato YYYYMM (13 para o 13º salário)."}, status=status.HTTP_400_BAD_REQUEST)
 
     type_code = {
         'GERARGUIA31': 'guia_inss',

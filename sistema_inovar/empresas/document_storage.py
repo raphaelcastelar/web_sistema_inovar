@@ -258,7 +258,7 @@ def save_generated_dctfweb(cnpj, periodo, service_id, pdf_content):
     normalized_period = re.sub(r'\D', '', str(periodo or ''))
     if len(normalized_cnpj) != 14:
         raise ValueError('CNPJ inválido para salvar o documento DCTFWeb.')
-    if not re.fullmatch(r'\d{4}(0[1-9]|1[0-2])', normalized_period):
+    if not re.fullmatch(r'\d{4}(0[1-9]|1[0-3])', normalized_period):
         raise ValueError('Competência inválida para salvar o documento DCTFWeb.')
     if not isinstance(pdf_content, bytes) or not pdf_content.startswith(b'%PDF'):
         raise ValueError('O conteúdo retornado da DCTFWeb não é um PDF válido.')
@@ -268,7 +268,14 @@ def save_generated_dctfweb(cnpj, periodo, service_id, pdf_content):
         raise Empresa.DoesNotExist(f'Empresa com CNPJ {normalized_cnpj} não cadastrada.')
 
     year, month = normalized_period[:4], normalized_period[4:]
-    filename = f"{config['filename_prefix']}_{normalized_cnpj}_{normalized_period}.pdf"
+    if month == '13':
+        # DCTFWeb do 13º salário: fica na pasta de dezembro (as pastas e o
+        # aplicativo só conhecem meses 01-12), com competência "AAAA13" e nome
+        # próprio para não substituir a declaração mensal de dezembro.
+        month = '12'
+        filename = f"{config['filename_prefix']}_13_SALARIO_{normalized_cnpj}_{year}.pdf"
+    else:
+        filename = f"{config['filename_prefix']}_{normalized_cnpj}_{normalized_period}.pdf"
     document_type = TipoDocumento.objects.get(codigo=config['type_code'], ativo=True)
     document = DocumentoEmpresa(
         empresa=empresa,
