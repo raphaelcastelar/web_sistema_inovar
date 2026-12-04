@@ -1,0 +1,11 @@
+[Unit]
+Description=Agenda a reconciliação das Automações (Contech Agent) a cada minuto
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=1min
+Persistent=true
+Unit=sistema-inovar-automacoes.service
+
+[Install]
+WantedBy=timers.target

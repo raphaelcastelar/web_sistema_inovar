@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'empresas',
     'monitor_fiscal',
+    'automacoes',
     'corsheaders',
     'django_filters',
 ]
@@ -269,3 +270,17 @@ DOMINIO_AMBIENTES_DOCUMENTO = [
     int(valor) for valor in csv_config('DOMINIO_AMBIENTES_DOCUMENTO', default='1') if valor.isdigit()
 ]
 DOMINIO_ENVIOS_POR_EXECUCAO = config('DOMINIO_ENVIOS_POR_EXECUCAO', default=200, cast=int)
+
+# Automações no Domínio pelo Contech Agent (mesma Droplet, Docker, somente 127.0.0.1:8010).
+# A chave de API (ctk_<id>_<segredo>) é fornecida pela equipe Contech com os escopos
+# jobs:read, jobs:write, jobs:approve e usage:read. Nunca versionar nem gravar no banco.
+CONTECH_AGENT_ENABLED = bool_config('CONTECH_AGENT_ENABLED', default=False)
+CONTECH_AGENT_BASE_URL = config('CONTECH_AGENT_BASE_URL', default='http://127.0.0.1:8010/api/v1')
+CONTECH_AGENT_API_KEY = config('CONTECH_AGENT_API_KEY', default='')
+# Segredo devolvido uma única vez pelo Contech no registro do webhook (whsec_...).
+CONTECH_AGENT_WEBHOOK_SECRET = config('CONTECH_AGENT_WEBHOOK_SECRET', default='')
+CONTECH_AGENT_TIMEOUT = config('CONTECH_AGENT_TIMEOUT', default=15, cast=int)
+# Retentativas automáticas somente de leituras (GET).
+CONTECH_AGENT_GET_RETRIES = config('CONTECH_AGENT_GET_RETRIES', default=2, cast=int)
+# Espera máxima (s) honrando Retry-After de um HTTP 429 dentro de uma requisição.
+CONTECH_AGENT_MAX_RETRY_AFTER = config('CONTECH_AGENT_MAX_RETRY_AFTER', default=5, cast=int)

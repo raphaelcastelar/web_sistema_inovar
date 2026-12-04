@@ -23,6 +23,12 @@ import {
     ChevronDownIcon,
     TableCellsIcon,
     CalendarDaysIcon,
+    CpuChipIcon,
+    PlusCircleIcon,
+    PlayCircleIcon,
+    CheckBadgeIcon,
+    RectangleStackIcon,
+    ChartBarIcon,
 } from '@heroicons/react/24/outline';
 import LogoContabilidade from '../assets/logo_contabilidade2.png';
 import ThemeToggle from './ThemeToggle';
@@ -34,6 +40,7 @@ const navigationCategories = [
     { title: 'Cadastros', icon: BuildingOfficeIcon },
     { title: 'Arquivo', icon: FolderOpenIcon },
     { title: 'Fiscal', icon: ShieldCheckIcon },
+    { title: 'Automações', icon: CpuChipIcon },
     { title: 'Pessoal', icon: UserGroupIcon },
     { title: 'Financeiro', icon: BanknotesIcon },
     { title: 'Documentos', icon: DocumentTextIcon },
@@ -49,6 +56,14 @@ const navigationItems = [
     { pageKey: 'carteira', to: '/carteira-empresas', icon: FolderOpenIcon, text: 'Pastas', keywords: 'pastas arquivos empresas documentos' },
     { pageKey: 'historico_whatsapp', to: '/historico-whatsapp', icon: ClockIcon, text: 'Histórico de envios', keywords: 'historico mensagens whatsapp envios' },
     { pageKey: 'monitor_fiscal', to: '/monitor-fiscal', icon: ShieldCheckIcon, text: 'Monitor Fiscal', keywords: 'monitor fiscal nfe nfse cte mdfe xml notas manifestacao sefaz captura' },
+    // Menu "Automações": todos usam a página "automacoes"; cada item depende de uma permissão do módulo.
+    { pageKey: 'automacoes', to: '/automacoes', exact: true, icon: ChartBarIcon, text: 'Visão geral', automacao: ['visualizar_automacoes'], keywords: 'automacoes automacao dominio escrita fiscal robo visao geral' },
+    { pageKey: 'automacoes', to: '/automacoes/nova', icon: PlusCircleIcon, text: 'Nova automação', automacao: ['solicitar_leitura', 'solicitar_escrita'], keywords: 'automacoes nova solicitar dominio auditoria parametro' },
+    { pageKey: 'automacoes', to: '/automacoes/em-execucao', icon: PlayCircleIcon, text: 'Em execução', automacao: ['visualizar_automacoes'], match: ['/automacoes/em-execucao'], keywords: 'automacoes execucao fila andamento' },
+    { pageKey: 'automacoes', to: '/automacoes/aprovacoes', icon: CheckBadgeIcon, text: 'Aprovações pendentes', automacao: ['aprovar_alteracoes'], keywords: 'automacoes aprovacoes aprovar alteracao proposta' },
+    { pageKey: 'automacoes', to: '/automacoes/historico', icon: ClockIcon, text: 'Histórico', automacao: ['visualizar_automacoes'], match: ['/automacoes/historico', '/automacoes/tarefas'], keywords: 'automacoes historico resultado' },
+    { pageKey: 'automacoes', to: '/automacoes/modelos', icon: RectangleStackIcon, text: 'Modelos de configuração', automacao: ['visualizar_automacoes'], keywords: 'automacoes modelos padroes configuracao' },
+    { pageKey: 'automacoes', to: '/automacoes/configuracoes', icon: Cog6ToothIcon, text: 'Configurações da integração', automacao: ['configurar_integracao'], keywords: 'automacoes configuracoes integracao vinculo dominio' },
     { pageKey: 'central_das', to: '/central-simples', icon: DocumentChartBarIcon, text: 'Central DAS', keywords: 'simples nacional central das apuracao' },
     { pageKey: 'parcelamento_simples', to: '/parcelamento-simples', icon: BanknotesIcon, text: 'Central Parcelamento SN', keywords: 'central parcelamento simples nacional parcelas das parcsn' },
     { pageKey: 'situacao_fiscal', to: '/situacao-fiscal', icon: DocumentMagnifyingGlassIcon, text: 'Situação Fiscal', keywords: 'situacao fiscal sitfis ecac relatorio receita pendencias certidao' },
@@ -74,6 +89,15 @@ const Navbar = () => {
     const [isMobileOpen, setIsMobileOpen] = useState(false);
     const [currentUser, setCurrentUser] = useState(null);
     const { canAccess, pagesByKey } = usePageAccess();
+    const [automacaoPermissoes, setAutomacaoPermissoes] = useState(null);
+    const podeAutomacoes = canAccess('automacoes');
+
+    useEffect(() => {
+        if (!podeAutomacoes) return;
+        axiosInstance.get('/api/automacoes/permissoes/')
+            .then((response) => setAutomacaoPermissoes(response.data?.permissoes || []))
+            .catch(() => setAutomacaoPermissoes([]));
+    }, [podeAutomacoes]);
     const [openSections, setOpenSections] = useState(() => (
         navigationCategories.reduce((acc, section) => ({ ...acc, [section.title]: true }), {})
     ));
@@ -97,9 +121,10 @@ const Navbar = () => {
             ...category,
             items: navigationItems
                 .filter((item) => canAccess(item.pageKey) && pagesByKey[item.pageKey]?.secao === category.title)
+                .filter((item) => !item.automacao || (automacaoPermissoes || []).some((codigo) => item.automacao.includes(codigo)))
                 .sort((left, right) => (pagesByKey[left.pageKey]?.ordem || 0) - (pagesByKey[right.pageKey]?.ordem || 0)),
         }))
-        .filter((section) => section.items.length > 0), [canAccess, pagesByKey]);
+        .filter((section) => section.items.length > 0), [canAccess, pagesByKey, automacaoPermissoes]);
 
     useEffect(() => {
         let isMounted = true;
@@ -284,8 +309,8 @@ const isItemActive = (pathname, item) => {
         return item.pageKey === 'carteira';
     }
 
-    if (item.to === '/') {
-        return pathname === '/';
+    if (item.to === '/' || item.exact) {
+        return pathname === item.to;
     }
 
     const matches = item.match || [item.to];

@@ -10,6 +10,7 @@ from empresas.views import (
 )
 from django.conf import settings
 from django.conf.urls.static import static
+from automacoes.webhook import receber as webhook_contech_agent
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -36,6 +37,8 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/mobile/', include('empresas.mobile_urls')),
     path('api/monitor-fiscal/', include('monitor_fiscal.urls')),
+    path('api/automacoes/', include('automacoes.urls')),
+    path('api/webhook/contech-agent/', webhook_contech_agent, name='webhook_contech_agent'),
     path('api/', include(router.urls)),
     path('api/', include('empresas.urls')),
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),

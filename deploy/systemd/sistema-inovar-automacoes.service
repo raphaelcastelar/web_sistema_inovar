@@ -1,0 +1,15 @@
+[Unit]
+Description=Automações (Contech Agent) - reconciliação: webhooks pendentes, reenvio de pedidos e tarefas ativas
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/apps/web_sistema_inovar/sistema_inovar
+EnvironmentFile=/opt/apps/web_sistema_inovar/sistema_inovar/sistema_inovar/.env
+# Sem CONTECH_AGENT_ENABLED=true e CONTECH_AGENT_API_KEY a rotina termina sem chamar nada.
+ExecStart=/opt/apps/web_sistema_inovar/sistema_inovar/.venv/bin/python manage.py automacoes_reconciliar
+TimeoutStartSec=5min
+Nice=5

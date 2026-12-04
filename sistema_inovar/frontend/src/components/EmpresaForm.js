@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance';
 import { formatCnpj, isValidCnpj } from '../utils/cnpj';
+import AutomacoesEmpresa from './automacoes/AutomacoesEmpresa';
 import { motion } from 'framer-motion';
 import {
     InformationCircleIcon,
@@ -1012,6 +1013,7 @@ const EmpresaForm = () => {
                     </div>
                     </div>
                 </form>
+                {isEditing && <AutomacoesEmpresa empresaId={empresaId} />}
             </div>
         </motion.div>
     );

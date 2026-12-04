@@ -19,7 +19,7 @@ const roles = [
     { field: 'permite_pessoal', label: 'Departamento Pessoal', short: 'Pessoal' },
     { field: 'permite_contabil', label: 'Departamento Contábil', short: 'Contábil' },
 ];
-const navbarCategories = ['Principal', 'Cadastros', 'Arquivo', 'Fiscal', 'Pessoal', 'Financeiro', 'Documentos', 'Controle'];
+const navbarCategories = ['Principal', 'Cadastros', 'Arquivo', 'Fiscal', 'Automações', 'Pessoal', 'Financeiro', 'Documentos', 'Controle'];
 
 const GerenciarPaginasPage = () => {
     const { pages, loading, refreshPages } = usePageAccess();

@@ -102,9 +102,36 @@ export function ActivityForm({ activity, initial, context, saving, blocks, onClo
     </section></div>, document.body);
 }
 
+/* Ação "Executar automação": abre o pedido já com a empresa e a tarefa vinculadas.
+   A tarefa nunca é concluída automaticamente pela automação. */
+function AutomacoesDaTarefa({ activity }) {
+  const [permissoes, setPermissoes] = useState([]);
+  const [automacoes, setAutomacoes] = useState([]);
+  useEffect(() => {
+    if (!activity.id || activity.mascarada) return undefined;
+    let ativo = true;
+    axiosInstance.get('/api/automacoes/permissoes/').then(({ data }) => {
+      if (!ativo) return;
+      const lista = data?.permissoes || [];
+      setPermissoes(lista);
+      if (lista.includes('visualizar_automacoes')) {
+        axiosInstance.get('/api/automacoes/solicitacoes/', { params: { atividade: activity.id, page_size: 5 } })
+          .then((resposta) => ativo && setAutomacoes(resposta.data?.results || [])).catch(() => {});
+      }
+    }).catch(() => {});
+    return () => { ativo = false; };
+  }, [activity.id, activity.mascarada]);
+  const podeSolicitar = permissoes.includes('solicitar_leitura') || permissoes.includes('solicitar_escrita');
+  if (!activity.empresaId || activity.mascarada || (!podeSolicitar && !automacoes.length)) return null;
+  const destino = `/automacoes/nova?empresa=${activity.empresaId}&atividade=${activity.id}`;
+  // Navegação do SPA sem depender do roteador aqui (o BrowserRouter escuta o popstate).
+  const Destino = ({ to, children }) => <a href={to} onClick={(event) => { if (event.metaKey || event.ctrlKey) return; event.preventDefault(); window.history.pushState({}, '', to); window.dispatchEvent(new PopStateEvent('popstate')); }}>{children}</a>;
+  return <div className="io-details__automacoes"><dt>Automações</dt>{automacoes.map((item) => <dd key={item.id}><Destino to={`/automacoes/tarefas/${item.id}`}>{item.titulo}</Destino> · {item.status_rotulo}</dd>)}{podeSolicitar && <dd><Destino to={destino}>Executar automação</Destino></dd>}</div>;
+}
+
 export function Details({ activity, context, canEdit, onClose, onEdit }) {
   const company = context.empresas.find((item) => item.id === activity.empresaId);
-  return <div className="io-overlay io-overlay--side" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><aside className="io-details"><header><div><span>{activity.origem === 'automatica' ? 'Tarefa automática' : activity.tipo === 'compromisso' ? 'Compromisso' : 'Tarefa'}</span><h2>Detalhes da atividade</h2></div><button onClick={onClose} aria-label="Fechar"><XMarkIcon /></button></header><div className="io-details__body"><div className="io-details__title"><h3>{activityName(activity)}</h3>{activity.privada && <LockClosedIcon />}</div>{activity.mascarada ? <p>Os detalhes desta atividade são privados. O período permanece visível para indicar que o funcionário está ocupado.</p> : activity.descricao && <p>{activity.descricao}</p>}<dl><div><dt>Responsável</dt><dd>{activity.responsavelNome || 'Sem responsável'}</dd></div><div><dt>Data</dt><dd>{activity.tipo === 'compromisso' ? `${formatDate(activity.inicio)} · ${formatTime(activity.inicio)}–${formatTime(activity.termino)}` : formatDate(activity.dataPlanejada)}</dd></div>{!activity.mascarada && <><div><dt>Empresa</dt><dd>{company?.nome || 'Sem empresa'}</dd></div>{activity.competencia && <div><dt>Competência</dt><dd>{activity.competencia}</dd></div>}<div><dt>Prazo</dt><dd>{formatDate(activity.prazo)}</dd></div><div><dt>Prioridade</dt><dd>{PRIORITIES[activity.prioridade]}</dd></div><div><dt>Estado</dt><dd>{STATES[activity.estado]}</dd></div></>}</dl></div><footer><button className="secondary" onClick={onClose}>Fechar</button>{canEdit && !activity.mascarada && <button className="primary" onClick={onEdit}><PencilSquareIcon /> Editar</button>}</footer></aside></div>;
+  return <div className="io-overlay io-overlay--side" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><aside className="io-details"><header><div><span>{activity.origem === 'automatica' ? 'Tarefa automática' : activity.tipo === 'compromisso' ? 'Compromisso' : 'Tarefa'}</span><h2>Detalhes da atividade</h2></div><button onClick={onClose} aria-label="Fechar"><XMarkIcon /></button></header><div className="io-details__body"><div className="io-details__title"><h3>{activityName(activity)}</h3>{activity.privada && <LockClosedIcon />}</div>{activity.mascarada ? <p>Os detalhes desta atividade são privados. O período permanece visível para indicar que o funcionário está ocupado.</p> : activity.descricao && <p>{activity.descricao}</p>}<dl><div><dt>Responsável</dt><dd>{activity.responsavelNome || 'Sem responsável'}</dd></div><div><dt>Data</dt><dd>{activity.tipo === 'compromisso' ? `${formatDate(activity.inicio)} · ${formatTime(activity.inicio)}–${formatTime(activity.termino)}` : formatDate(activity.dataPlanejada)}</dd></div>{!activity.mascarada && <><div><dt>Empresa</dt><dd>{company?.nome || 'Sem empresa'}</dd></div>{activity.competencia && <div><dt>Competência</dt><dd>{activity.competencia}</dd></div>}<div><dt>Prazo</dt><dd>{formatDate(activity.prazo)}</dd></div><div><dt>Prioridade</dt><dd>{PRIORITIES[activity.prioridade]}</dd></div><div><dt>Estado</dt><dd>{STATES[activity.estado]}</dd></div></>}</dl><AutomacoesDaTarefa activity={activity} /></div><footer><button className="secondary" onClick={onClose}>Fechar</button>{canEdit && !activity.mascarada && <button className="primary" onClick={onEdit}><PencilSquareIcon /> Editar</button>}</footer></aside></div>;
 }
 
 function ActivityList({ title, items, empty, onOpen, loading }) {

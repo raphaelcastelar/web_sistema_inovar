@@ -17,6 +17,9 @@ PAGE_CATALOG = [
     {'chave': 'monitor_fiscal', 'nome': 'Monitor Fiscal', 'rota': '/monitor-fiscal', 'secao': 'Fiscal', 'descricao': 'Captura, central e auditoria de NF-e, NFS-e, CT-e e MDF-e nos serviços oficiais.'},
     {'chave': 'parcelamento_simples', 'nome': 'Central Parcelamento SN', 'rota': '/parcelamento-simples', 'secao': 'Fiscal', 'descricao': 'Consulta e emissão de parcelas do Simples Nacional.'},
 
+    # Automações
+    {'chave': 'automacoes', 'nome': 'Automações', 'rota': '/automacoes', 'secao': 'Automações', 'descricao': 'Automações no Domínio (Escrita Fiscal): pedidos, aprovações e histórico.'},
+
     # Pessoal
     {'chave': 'central_dctfweb', 'nome': 'Central DCTF-Web', 'rota': '/central-dctfweb', 'secao': 'Pessoal', 'descricao': 'Guias, recibos e declarações DCTFWeb.'},
 
@@ -43,7 +46,7 @@ PAGE_CATALOG = [
     {'chave': 'situacao_fiscal', 'nome': 'Situação Fiscal', 'rota': '/situacao-fiscal', 'secao': 'Fiscal', 'descricao': 'Relatório de Situação Fiscal (e-CAC) das empresas pelo Integra Contador.'},
 ]
 
-NAVBAR_SECTIONS = ('Principal', 'Cadastros', 'Arquivo', 'Fiscal', 'Pessoal', 'Financeiro', 'Documentos', 'Controle')
+NAVBAR_SECTIONS = ('Principal', 'Cadastros', 'Arquivo', 'Fiscal', 'Automações', 'Pessoal', 'Financeiro', 'Documentos', 'Controle')
 
 
 def sync_page_catalog():
