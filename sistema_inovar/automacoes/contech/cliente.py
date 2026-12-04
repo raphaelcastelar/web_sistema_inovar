@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 
 import requests
 from django.conf import settings
+from requests.structures import CaseInsensitiveDict
 from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
@@ -94,7 +95,8 @@ class Resposta:
     dados: object
     http_status: int
     correlation_id: str = ''
-    cabecalhos: dict = field(default_factory=dict)
+    # CaseInsensitiveDict do requests: o Contech envia os nomes em minúsculas (content-type, ...).
+    cabecalhos: CaseInsensitiveDict = field(default_factory=CaseInsensitiveDict)
     conteudo: bytes = b''
 
 
@@ -228,12 +230,12 @@ def _executar(metodo, caminho, params, json, headers, binario, correlation_id):
         if resposta.status_code < 400:
             cache.delete(CHAVE_FORA_DO_AR)
             if binario:
-                return Resposta(None, resposta.status_code, cid, dict(resposta.headers), resposta.content)
+                return Resposta(None, resposta.status_code, cid, resposta.headers, resposta.content)
             dados = _json(resposta)
             if dados is None and resposta.status_code != 204:
                 raise ContechRespostaInvalida('Resposta do serviço de automação não é JSON.',
                                               http_status=resposta.status_code, correlation_id=cid)
-            return Resposta(dados, resposta.status_code, cid, dict(resposta.headers))
+            return Resposta(dados, resposta.status_code, cid, resposta.headers)
         try:
             _levantar(resposta, cid)
         except (ContechIndisponivel, ContechLimite) as erro:

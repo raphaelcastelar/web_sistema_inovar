@@ -90,6 +90,23 @@ class ClienteContechTests(SimpleTestCase):
         self.assertFalse(any('ctk_' in linha for linha in logs.output))
         self.assertTrue(any('cid=cid-simulado' in linha for linha in logs.output))
 
+    def test_content_type_em_minusculas_da_evidencia(self):
+        # O Contech (uvicorn) envia os nomes dos cabeçalhos em minúsculas.
+        with contech_simulado() as contech:
+            contech.falhar('GET', '/jobs/j1/evidence/e1', RespostaSimulada(
+                200, None, headers={'content-type': 'image/png'}, content=b'\x89PNG'))
+            conteudo, mime = cliente.arquivo_evidencia('j1', 'e1')
+        self.assertEqual(conteudo, b'\x89PNG')
+        self.assertEqual(mime, 'image/png')
+
+    def test_idempotent_replay_em_minusculas_e_detectado(self):
+        with contech_simulado() as contech:
+            contech.falhar('POST', '/jobs', RespostaSimulada(
+                200, {'jobId': 'j1', 'status': 'QUEUED'}, headers={'idempotent-replay': 'true'}))
+            dados, replay, _cid = cliente.criar_job({'automationType': 'DOMINIO_PROBE'}, 'chave-1')
+        self.assertEqual(dados['jobId'], 'j1')
+        self.assertTrue(replay)
+
     def test_health_nao_envia_chave(self):
         with contech_simulado() as contech:
             self.assertEqual(cliente.health()['status'], 'ok')

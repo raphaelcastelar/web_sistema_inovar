@@ -13,6 +13,7 @@ from unittest import mock
 from urllib.parse import urlparse
 
 import requests
+from requests.structures import CaseInsensitiveDict
 
 CATALOGO_SIMULADO = [
     {'type': 'DOMINIO_PROBE', 'version': '1', 'title': 'Diagnóstico da sessão do Domínio',
@@ -58,7 +59,8 @@ class RespostaSimulada:
     def __init__(self, status_code, dados=None, headers=None, content=None):
         self.status_code = status_code
         self._dados = dados
-        self.headers = {'X-Correlation-Id': 'cid-simulado', **(headers or {})}
+        # Como no requests: nomes de cabeçalho sem distinção de maiúsculas.
+        self.headers = CaseInsensitiveDict({'X-Correlation-Id': 'cid-simulado', **(headers or {})})
         self.content = content if content is not None else (json.dumps(dados).encode() if dados is not None else b'')
         self.text = self.content.decode('utf-8', 'ignore') if isinstance(self.content, bytes) else ''
 
