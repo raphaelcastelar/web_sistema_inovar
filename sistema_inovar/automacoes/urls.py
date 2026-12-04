@@ -13,6 +13,7 @@ urlpatterns = [
 
     path('empresas/', views.empresas, name='autom_empresas'),
     path('empresas/<int:empresa_id>/vinculo/', views.vinculo, name='autom_vinculo'),
+    path('empresas/<int:empresa_id>/cadastro-dominio/', views.cadastro_dominio_previa, name='autom_cadastro_dominio'),
 
     path('solicitacoes/', views.solicitacoes, name='autom_solicitacoes'),
     path('solicitacoes/<int:solicitacao_id>/', views.solicitacao_detalhe, name='autom_solicitacao'),

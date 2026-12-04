@@ -31,6 +31,8 @@ POR_CODIGO = {
     'WRONG_COMPANY': 'A empresa aberta no Domínio não era a solicitada. Nada foi alterado.',
     'TEMPLATE_NOT_FOUND': 'O modelo de configuração escolhido não está mais ativo.',
     'NOT_IMPLEMENTED': 'Esta automação ainda está em desenvolvimento.',
+    'ALREADY_REGISTERED': 'Esta empresa já está cadastrada no Domínio. Nada foi gravado.',
+    'CNPJ_MISMATCH': 'O CNPJ enviado não confere com o da empresa. Nada foi gravado.',
 }
 
 

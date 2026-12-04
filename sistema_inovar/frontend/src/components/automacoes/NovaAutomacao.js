@@ -12,6 +12,34 @@ import {
 } from './shared';
 
 const ETAPAS = ['Empresa', 'Automação', 'Parâmetros', 'Revisão', 'Envio'];
+const CADASTRO = 'COMPANY_REGISTRATION';
+const ehCadastro = (item) => item?.tipo === CADASTRO;
+
+const ROTULOS_CADASTRO = {
+    cnpj: 'CNPJ', legalName: 'Razão social', tradeName: 'Nome fantasia', ddd: 'DDD', phone: 'Telefone',
+    email: 'E-mail', legalNature: 'Natureza jurídica (código)', activityStart: 'Início das atividades',
+    street: 'Endereço', number: 'Número', district: 'Bairro', city: 'Município', uf: 'UF', zip: 'CEP',
+};
+
+const PreviaCadastro = ({ previa }) => {
+    if (!previa) return <Carregando texto="Lendo o cadastro da empresa no Inovar..." />;
+    const { address = {}, ...resto } = previa.parametros || {};
+    const linhas = Object.entries({ ...resto, ...address });
+    return (
+        <div className="space-y-3">
+            <Observacao>Os dados abaixo vêm do cadastro da empresa no Inovar. Antes de gravar no Domínio, a automação procura o CNPJ (se já existir, para sem gravar) e pede a sua aprovação com os valores exatos.</Observacao>
+            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                {linhas.map(([nome, valor]) => (
+                    <div key={nome}><dt className="text-xs text-gray-500">{ROTULOS_CADASTRO[nome] || nome}</dt><dd className="font-medium">{nome === 'cnpj' ? formatarDocumento(valor) : String(valor)}</dd></div>
+                ))}
+            </dl>
+            {(previa.avisos || []).map((aviso) => <Observacao key={aviso} tom="ambar">{aviso}</Observacao>)}
+            {!!(previa.faltando || []).length && (
+                <Observacao tom="vermelho">Complete o cadastro da empresa no Inovar antes de pedir: {previa.faltando.join(', ')}.</Observacao>
+            )}
+        </div>
+    );
+};
 
 const Etapas = ({ atual }) => (
     <ol className="flex flex-wrap items-center gap-2 text-xs font-semibold">
@@ -90,6 +118,7 @@ const NovaAutomacao = () => {
     const [errosCampos, setErrosCampos] = useState({});
     const [enviando, setEnviando] = useState(false);
     const [erroEnvio, setErroEnvio] = useState(null);
+    const [previa, setPrevia] = useState(null);
 
     useEffect(() => {
         axiosInstance.get(`${API}/catalogo/`).then(({ data }) => setCatalogo(data.itens))
@@ -112,8 +141,22 @@ const NovaAutomacao = () => {
     }, [busca]);
 
     const sugestoes = useMemo(() => [...new Set(modelos.flatMap((m) => Object.keys(m.parametros || {})))], [modelos]);
-    const exigeEmpresa = automacao ? automacao.exige_empresa : !semEmpresa;
-    const disponiveis = (catalogo || []).filter((item) => (semEmpresa ? !item.exige_empresa : true));
+    const cadastro = ehCadastro(automacao);
+    const exigeEmpresa = automacao ? (automacao.exige_empresa || cadastro) : !semEmpresa;
+    const vinculada = Boolean(empresa?.vinculo?.valido);
+    // Sem vínculo, a única automação possível é cadastrar a empresa no Domínio; com vínculo, ela não aparece.
+    const disponiveis = (catalogo || []).filter((item) => {
+        if (semEmpresa) return !item.exige_empresa && !ehCadastro(item);
+        if (empresa && !vinculada) return ehCadastro(item);
+        return !ehCadastro(item);
+    });
+
+    useEffect(() => {
+        setPrevia(null);
+        if (!cadastro || !empresa?.id) return;
+        axiosInstance.get(`${API}/empresas/${empresa.id}/cadastro-dominio/`).then(({ data }) => setPrevia(data))
+            .catch((e) => setPrevia({ parametros: {}, faltando: [erroApi(e, 'cadastro indisponível')], avisos: [] }));
+    }, [cadastro, empresa?.id]);
 
     const escolherAutomacao = (item) => {
         setAutomacao(item);
@@ -140,7 +183,7 @@ const NovaAutomacao = () => {
         try {
             const { data } = await axiosInstance.post(`${API}/solicitacoes/`, {
                 tipo: automacao.tipo, empresa_id: exigeEmpresa ? empresa?.id : null,
-                parametros: limparParametros(automacao.schema, parametros), atividade_id: atividadeId || null,
+                parametros: cadastro ? {} : limparParametros(automacao.schema, parametros), atividade_id: atividadeId || null,
             });
             navigate(`/automacoes/tarefas/${data.id}`, { state: { aviso: data.aviso } });
         } catch (e) {
@@ -160,9 +203,11 @@ const NovaAutomacao = () => {
     }
 
     const podeAvancar = [
-        semEmpresa || Boolean(empresa?.vinculo?.valido),
-        Boolean(automacao?.pode_solicitar) && (!automacao.exige_empresa || Boolean(empresa?.vinculo?.valido)),
-        true, true, false,
+        semEmpresa || Boolean(empresa),
+        Boolean(automacao?.pode_solicitar) && (cadastro ? Boolean(empresa) && !vinculada
+            : (!automacao.exige_empresa || vinculada)),
+        cadastro ? Boolean(previa) && !(previa.faltando || []).length : true,
+        true, false,
     ][etapa];
 
     return (
@@ -203,7 +248,8 @@ const NovaAutomacao = () => {
                     )}
                     {empresa && !empresa.vinculo?.valido && (
                         <Observacao tom="ambar">
-                            {empresa.nome}: configure o vínculo com o Domínio (código da empresa) antes de pedir automações.
+                            {empresa.nome} ainda não tem vínculo com o Domínio: dá para pedir o cadastro dela no Domínio
+                            (o vínculo é criado ao concluir). Se ela já existe no Domínio, configure o vínculo com o código.
                             {' '}<Link className="font-semibold underline" to="/automacoes/configuracoes">Configurações da integração</Link>
                         </Observacao>
                     )}
@@ -225,19 +271,22 @@ const NovaAutomacao = () => {
             {etapa === 2 && automacao && (
                 <div className={`${cardClass} space-y-4 p-5`}>
                     <p className="text-sm font-semibold">{automacao.titulo}</p>
-                    <FormularioSchema schema={automacao.schema} valores={parametros} onChange={setParametros}
-                        contexto={{ modelos, sugestoes }} erros={errosCampos} />
+                    {cadastro ? <PreviaCadastro previa={previa} /> : (
+                        <FormularioSchema schema={automacao.schema} valores={parametros} onChange={setParametros}
+                            contexto={{ modelos, sugestoes }} erros={errosCampos} />
+                    )}
                 </div>
             )}
 
             {etapa >= 3 && automacao && (
                 <div className={`${cardClass} space-y-4 p-5`}>
                     <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-                        <div><dt className="text-xs text-gray-500">Empresa</dt><dd className="font-medium">{exigeEmpresa ? `${empresa?.razao_social || empresa?.nome} (Domínio ${empresa?.vinculo?.codigo_dominio})` : 'Sem empresa'}</dd></div>
+                        <div><dt className="text-xs text-gray-500">Empresa</dt><dd className="font-medium">{exigeEmpresa ? `${empresa?.razao_social || empresa?.nome} (${vinculada ? `Domínio ${empresa?.vinculo?.codigo_dominio}` : 'nova no Domínio'})` : 'Sem empresa'}</dd></div>
                         <div><dt className="text-xs text-gray-500">Operação</dt><dd className="font-medium">{automacao.titulo}</dd></div>
                         <div><dt className="text-xs text-gray-500">Tipo de acesso</dt><dd>{automacao.acesso === 'escrita' ? 'Altera dados no Domínio' : 'Somente leitura'}</dd></div>
                         <div><dt className="text-xs text-gray-500">Aprovação</dt><dd>{automacao.exige_aprovacao ? 'Exige aprovação antes de gravar' : 'Não exige'}</dd></div>
                     </dl>
+                    {cadastro ? <PreviaCadastro previa={previa} /> : (
                     <div>
                         <p className="text-xs text-gray-500">Parâmetros</p>
                         <ul className="mt-1 space-y-1 text-sm">
@@ -247,6 +296,7 @@ const NovaAutomacao = () => {
                             {!Object.keys(limparParametros(automacao.schema, parametros)).length && <li className="text-gray-500">Sem parâmetros.</li>}
                         </ul>
                     </div>
+                    )}
                     <Observacao>A execução pode aguardar na fila ou a conexão com o Domínio. Você será notificado no Inovar.</Observacao>
                     {automacao.situacao === 'experimental' && (
                         <Observacao tom="ambar">Automação experimental: ainda não foi validada no Domínio real. Confira o resultado no Domínio.</Observacao>
@@ -267,7 +317,7 @@ const NovaAutomacao = () => {
                 </button>
                 {etapa < 3 && (
                     <button type="button" className={primaryButtonClass} disabled={!podeAvancar}
-                        onClick={() => { if (etapa === 2 && !validarLocal()) return; setEtapa(etapa + 1); }}>
+                        onClick={() => { if (etapa === 2 && !cadastro && !validarLocal()) return; setEtapa(etapa + 1); }}>
                         Continuar <ArrowRightIcon className="h-4 w-4" />
                     </button>
                 )}

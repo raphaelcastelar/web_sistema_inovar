@@ -22,7 +22,7 @@ from rest_framework.response import Response
 
 from empresas.models import Empresa
 
-from . import catalogo, estados, mensagens, servico
+from . import cadastro_dominio, catalogo, estados, mensagens, servico
 from .auditoria import registrar
 from .contech import cliente
 from .models import ConfiguracaoIntegracao, SolicitacaoAutomacao, VinculoDominio
@@ -315,6 +315,17 @@ def vinculo(request, empresa_id):
     registrar(request.user, 'configurar_vinculo', empresa=empresa,
               detalhes={'codigo_dominio': codigo, 'status': status_vinculo})
     return Response(_empresa_dict(empresa, atual))
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, requer('visualizar_automacoes')])
+def cadastro_dominio_previa(request, empresa_id):
+    """Dados que o pedido de cadastro no Domínio vai enviar (montados do cadastro do Inovar)."""
+    empresa = get_object_or_404(empresas_acessiveis(request.user), pk=empresa_id)
+    parametros, faltando, avisos = cadastro_dominio.montar_parametros(empresa)
+    atual = VinculoDominio.objects.filter(empresa=empresa).first()
+    return Response({'empresa': _empresa_dict(empresa, atual), 'parametros': parametros,
+                     'faltando': faltando, 'avisos': avisos})
 
 
 # --- Solicitações ------------------------------------------------------------------------

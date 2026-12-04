@@ -58,11 +58,11 @@ class CriacaoTests(AutomacoesTestCase):
         self.assertEqual(self.solicitar_alteracao(fiscal).status_code, 201)
 
     def test_planejada_e_nao_validada_ficam_em_desenvolvimento(self):
-        for tipo in ('COMPANY_REGISTRATION', 'EXPERIMENTAL_NAO_VALIDADA'):
+        for tipo in ('ACCUMULATOR_CONFIGURATION', 'EXPERIMENTAL_NAO_VALIDADA'):
             resposta = self.solicitar_auditoria(tipo=tipo, parametros={})
             self.assertEqual(resposta.status_code, 422, tipo)
         catalogo = {i['tipo']: i for i in self.cliente(self.fiscal).get('/api/automacoes/catalogo/').json()['itens']}
-        self.assertEqual(catalogo['COMPANY_REGISTRATION']['situacao'], 'em_desenvolvimento')
+        self.assertEqual(catalogo['ACCUMULATOR_CONFIGURATION']['situacao'], 'em_desenvolvimento')
         self.assertFalse(catalogo['EXPERIMENTAL_NAO_VALIDADA']['pode_solicitar'])
         self.assertTrue(catalogo['FISCAL_PARAMETER_AUDIT']['pode_solicitar'])
         self.assertFalse(catalogo['FISCAL_PARAMETER_UPDATE']['pode_solicitar'])  # fiscal sem escrita
@@ -78,8 +78,8 @@ class CriacaoTests(AutomacoesTestCase):
 
     def test_desabilitada_no_contech_nao_e_liberavel(self):
         ConfiguracaoIntegracao.objects.update_or_create(pk=1, defaults={
-            'tipos_experimentais_liberados': ['COMPANY_REGISTRATION']})
-        self.assertEqual(self.solicitar_auditoria(tipo='COMPANY_REGISTRATION', parametros={}).status_code, 422)
+            'tipos_experimentais_liberados': ['ACCUMULATOR_CONFIGURATION']})
+        self.assertEqual(self.solicitar_auditoria(tipo='ACCUMULATOR_CONFIGURATION', parametros={}).status_code, 422)
 
     def test_parametros_validados_pelo_schema_do_catalogo(self):
         resposta = self.solicitar_auditoria(parametros={'effectiveDate': '2022-13', 'parameters': []})

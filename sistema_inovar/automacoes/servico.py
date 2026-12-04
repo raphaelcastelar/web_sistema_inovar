@@ -12,7 +12,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from . import catalogo, esquema, estados, mensagens
+from . import cadastro_dominio, catalogo, esquema, estados, mensagens
 from .auditoria import registrar
 from .contech import cliente
 from .models import (
@@ -73,7 +73,16 @@ def criar_solicitacao(usuario, tipo, empresa_id=None, parametros=None, atividade
         raise SolicitacaoRecusada('Você não tem permissão para solicitar esta automação.', status_http=403)
 
     empresa = vinculo = None
-    if avaliado['exige_empresa'] or empresa_id:
+    cnpj_cadastro = ''
+    if cadastro_dominio.eh_cadastro(tipo):
+        # Empresa nova no Domínio: não tem vínculo; os dados vêm do cadastro do Inovar.
+        empresa = _empresa_para_cadastro(usuario, empresa_id)
+        parametros, faltando, _avisos = cadastro_dominio.montar_parametros(empresa)
+        if faltando:
+            raise SolicitacaoRecusada('Cadastro da empresa incompleto no Inovar: ' + ', '.join(faltando) + '.',
+                                      erros=[{'campo': '', 'mensagem': f'{c}: obrigatório'} for c in faltando])
+        cnpj_cadastro = parametros['cnpj']
+    elif avaliado['exige_empresa'] or empresa_id:
         if not empresa_id:
             raise SolicitacaoRecusada('Selecione a empresa.')
         empresa = empresas_acessiveis(usuario).filter(pk=empresa_id).first()
@@ -100,7 +109,7 @@ def criar_solicitacao(usuario, tipo, empresa_id=None, parametros=None, atividade
     with transaction.atomic():
         solicitacao = SolicitacaoAutomacao.objects.create(
             empresa=empresa, codigo_dominio=vinculo.codigo_dominio if vinculo else '',
-            cnpj=vinculo.cnpj if vinculo else '', carteira=(empresa.carteira_clientes or '') if empresa else '',
+            cnpj=vinculo.cnpj if vinculo else cnpj_cadastro, carteira=(empresa.carteira_clientes or '') if empresa else '',
             solicitante=usuario, atividade=atividade, repete=repete, tipo=tipo, titulo=avaliado['titulo'][:200],
             versao_automacao=avaliado['versao'][:20], acesso='WRITE' if catalogo.acesso_escrita(item) else 'READ',
             modo_execucao=catalogo.modo_execucao(item), experimental=avaliado['situacao'] == catalogo.EXPERIMENTAL,
@@ -114,6 +123,23 @@ def criar_solicitacao(usuario, tipo, empresa_id=None, parametros=None, atividade
 
     enviar(solicitacao)
     return solicitacao
+
+
+def _empresa_para_cadastro(usuario, empresa_id):
+    if not empresa_id:
+        raise SolicitacaoRecusada('Selecione a empresa que será cadastrada no Domínio.')
+    empresa = empresas_acessiveis(usuario).filter(pk=empresa_id).first()
+    if empresa is None:
+        raise SolicitacaoRecusada('Empresa não encontrada.', status_http=404)
+    vinculo = VinculoDominio.objects.filter(empresa=empresa).first()
+    if vinculo is not None and vinculo.valido:
+        raise SolicitacaoRecusada(f'Esta empresa já tem vínculo com o Domínio (código {vinculo.codigo_dominio}): '
+                                  'não é preciso cadastrá-la.', status_http=422)
+    andamento = SolicitacaoAutomacao.objects.filter(empresa=empresa, tipo=cadastro_dominio.TIPO).exclude(
+        status__in=estados.TERMINAIS).first()
+    if andamento is not None:
+        raise SolicitacaoRecusada('Já existe um pedido de cadastro desta empresa em andamento.', status_http=409)
+    return empresa
 
 
 def _atividade_do_usuario(usuario, atividade_id):
@@ -139,8 +165,10 @@ def corpo_job(solicitacao):
         'requestedBy': identificacao(solicitacao.solicitante),
     }
     if solicitacao.empresa_id:
-        corpo['company'] = {'externalId': str(solicitacao.empresa_id), 'dominioCode': solicitacao.codigo_dominio,
-                            'cnpj': solicitacao.cnpj}
+        empresa = {'externalId': str(solicitacao.empresa_id), 'dominioCode': solicitacao.codigo_dominio,
+                   'cnpj': solicitacao.cnpj}
+        # Sem vínculo (cadastro de empresa nova) não há código: campos vazios não são enviados.
+        corpo['company'] = {chave: valor for chave, valor in empresa.items() if valor}
     return corpo
 
 
@@ -316,12 +344,18 @@ def buscar_resultado(solicitacao):
         if erro:
             sol.erro_codigo = str(erro.get('code') or sol.erro_codigo)[:60]
             sol.erro_mensagem = mensagens.do_codigo(sol.erro_codigo)[:500]
+            codigo_existente = (erro.get('details') or {}).get('dominioCode') if isinstance(
+                erro.get('details'), dict) else None
+            if sol.erro_codigo == 'ALREADY_REGISTERED' and codigo_existente:
+                sol.erro_mensagem = (f'Esta empresa já está cadastrada no Domínio com o código {codigo_existente}. '
+                                     'Nada foi gravado. Configure o vínculo com esse código.')[:500]
         if sol.status == estados.WAITING_APPROVAL:
             _atualizar_proposta_de_resultado(sol, dados.get('pendingApproval'))
         sol.save()
     solicitacao.refresh_from_db()
     if solicitacao.status == estados.COMPLETED:
         _registrar_validacao_vinculo(solicitacao)
+        _vincular_empresa_cadastrada(solicitacao)
     return dados
 
 
@@ -338,6 +372,8 @@ def resumo_do_resultado(sol, resultado):
         total = len(resultado.get('divergences') or [])
         lidos = len(resultado.get('readings') or {})
         return f'{lidos} parâmetro(s) lido(s); {total} divergência(s).' if total else f'{lidos} parâmetro(s) lido(s); sem divergências.'
+    if resultado.get('created') is True:
+        return f'Empresa cadastrada no Domínio com o código {resultado.get("dominioCode")}; vínculo criado.'
     if resultado.get('changed') is True:
         return f'Alterado de {resultado.get("from")} para {resultado.get("to")} e conferido no Domínio.'
     if resultado.get('changed') is False:
@@ -345,6 +381,29 @@ def resumo_do_resultado(sol, resultado):
     if 'probe' in resultado:
         return 'Conexão com o Domínio verificada.'
     return 'Concluída.'
+
+
+def _vincular_empresa_cadastrada(solicitacao):
+    """Cadastro concluído e conferido no Domínio: cria o vínculo com o código atribuído."""
+    if not cadastro_dominio.eh_cadastro(solicitacao.tipo) or not solicitacao.empresa_id:
+        return
+    resultado = solicitacao.resultado if isinstance(solicitacao.resultado, dict) else {}
+    codigo = str(resultado.get('dominioCode') or '')
+    if resultado.get('created') is not True or not codigo.isdigit() or len(codigo) > 10:
+        return
+    vinculo, _ = VinculoDominio.objects.get_or_create(
+        empresa_id=solicitacao.empresa_id, defaults={'codigo_dominio': codigo, 'cnpj': solicitacao.cnpj})
+    if vinculo.valido and vinculo.codigo_dominio != codigo:
+        logger.warning('Cadastro %s: vínculo ativo com outro código (%s); mantido.', solicitacao.pk,
+                       vinculo.codigo_dominio)
+        return
+    vinculo.codigo_dominio, vinculo.cnpj, vinculo.status = codigo, solicitacao.cnpj, VinculoDominio.STATUS_ATIVO
+    vinculo.ultima_validacao = solicitacao.concluida_em or timezone.now()
+    vinculo.validado_por_solicitacao = solicitacao
+    vinculo.atualizado_por = solicitacao.solicitante
+    vinculo.save()
+    registrar(solicitacao.solicitante, 'configurar_vinculo', empresa=solicitacao.empresa, solicitacao=solicitacao,
+              detalhes={'codigo_dominio': codigo, 'origem': 'cadastro no Domínio'})
 
 
 def _registrar_validacao_vinculo(solicitacao):
